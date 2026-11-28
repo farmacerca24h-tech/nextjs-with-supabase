@@ -75,7 +75,7 @@ export default function Page() {
   const seleccionadasLista = filtradas.filter((f) => seleccionadas.includes(f[4]));
   const todasSeleccionadas = filtradas.length > 0 && filtradas.every((f) => seleccionadas.includes(f[4]));
   const toggleTodas = () => { if (todasSeleccionadas) setSeleccionadas([]); else setSeleccionadas(filtradas.map((f) => f[4])); };
-  const elegirCiudad = (ciudad: string) => { setLocalidad(ciudad); setBusquedaCiudad(ciudad); setMostrarSugerencias(false); setEnviado(false); setErrorCiudad(false); setSeleccionadas([]); setEnviadasA([]); setMostrarDesplegableFarmacias(false); };
+  const elegirCiudad = (ciudad: string) => { setLocalidad(ciudad); setBusquedaCiudad(ciudad); setMostrarSugerencias(false); setEnviado(false); setErrorCiudad(false); setEnviadasA([]); setMostrarDesplegableFarmacias(false); const todasDeEsaCiudad = listaActiva.filter((f) => f[1] === ciudad).map((f) => f[4]); setSeleccionadas(todasDeEsaCiudad); };
   const pedirCiudad = () => { if (!localidad) { setErrorCiudad(true); setMostrarSugerencias(true); setTimeout(() => setErrorCiudad(false), 3000); return false; } setErrorCiudad(false); return true; };
   const toggleSeleccion = (key: string) => { if (seleccionadas.includes(key)) setSeleccionadas(seleccionadas.filter((x) => x !== key)); else setSeleccionadas([...seleccionadas, key]); };
   const agregarProducto = () => { if (!pedirCiudad()) return; if (!texto.trim()) return; setProductos([...productos, texto.trim()]); setTexto(""); };
@@ -98,7 +98,8 @@ export default function Page() {
         <>
           <p style={{ fontWeight: "bold", margin: "8px 0 4px", fontSize: 18 }}>1º Elige tu ciudad o pedanía:</p>
           <div style={{ position: "relative", width: "100%", boxSizing: "border-box" }}>
-            <input value={busquedaCiudad} onChange={(e) => { setBusquedaCiudad(e.target.value); setMostrarSugerencias(true); setErrorCiudad(false); if (e.target.value === "") setLocalidad(""); }} onFocus={() => setMostrarSugerencias(true)} placeholder="🔍 Escribe tu ciudad... ej: Marbella" style={{ width: "100%", padding: 14, borderRadius: 12, border: rojoCiudad ? "3px solid #dc2626" : "2px solid #16a34a", fontSize: 16, background: rojoCiudad ? "#fee2e2" : "#f0fdf4", boxSizing: "border-box" }} />
+            <span style={{ position: "absolute", left: 12, top: 13, fontSize: 18, zIndex: 2 }}>📍</span>
+            <input value={busquedaCiudad} onChange={(e) => { setBusquedaCiudad(e.target.value); setMostrarSugerencias(true); setErrorCiudad(false); if (e.target.value === "") setLocalidad(""); }} onFocus={() => setMostrarSugerencias(true)} placeholder="📍 Escribe tu ciudad... ej: Marbella" style={{ width: "100%", padding: "14px 14px 14px 40px", borderRadius: 12, border: rojoCiudad ? "3px solid #dc2626" : "2px solid #16a34a", fontSize: 16, background: rojoCiudad ? "#fee2e2" : "#f0fdf4", boxSizing: "border-box" }} />
             {localidad && <button onClick={() => { setLocalidad(""); setBusquedaCiudad(""); setSeleccionadas([]); setEnviadasA([]); }} style={{ position: "absolute", right: 10, top: 10, background: "#eee", border: "none", borderRadius: "50%", width: 28, height: 28, fontSize: 14 }}>❌</button>}
             {mostrarSugerencias && (
               <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#fff", border: "2px solid #16a34a", borderTop: "none", borderRadius: "0 0 12px 12px", maxHeight: 220, overflowY: "auto", zIndex: 20, boxShadow: "0 4px 12px rgba(0,0,0,0.15)", boxSizing: "border-box" }}>
@@ -129,7 +130,7 @@ export default function Page() {
             <div style={{ border: "2px dashed #ccc", borderRadius: 10, padding: 14, marginTop: 0, textAlign: "center", background: "#fffbeb" }}><p style={{ fontSize: 16, fontWeight: "bold", margin: 0, color: "#333" }}>🔴 Elige tu ciudad o pedanía</p><p style={{ fontSize: 13, margin: "6px 0 0" }}>Aquí saldrán las farmacias cuando elijas tu ciudad en el buscador de arriba.</p></div>
           ) : (
             <>
-              <p style={{ fontWeight: "bold", fontSize: 16, margin: "4px 0 6px", color: "#000" }}>2º Elige a qué farmacias enviar</p>
+              <p style={{ fontWeight: "bold", fontSize: 16, margin: "4px 0 6px", color: "#000" }}>2º Farmacias de {localidad}</p>
               <div style={{ width: "100%", boxSizing: "border-box", border: "2px solid #16a34a", borderRadius: 12, overflow: "hidden", background: "#fff" }}>
                 <button onClick={() => setMostrarDesplegableFarmacias(!mostrarDesplegableFarmacias)} style={{ width: "100%", padding: 14, border: "none", borderBottom: mostrarDesplegableFarmacias ? "2px solid #16a34a" : "none", fontSize: 16, background: "#f0fdf4", boxSizing: "border-box", textAlign: "left", display: "flex", justifyContent: "space-between", alignItems: "center", fontWeight: "bold", gap: 8 }}>
                   <span style={{ flex: 1, lineHeight: 1.3, wordBreak: "break-word", overflowWrap: "break-word" }}>{seleccionadas.length === 0 ? `🏪 Selecciona farmacias de ${localidad} (${filtradas.length})` : `🏪 ${seleccionadas.length} seleccionada${seleccionadas.length > 1 ? "s" : ""} - Pulsa para cambiar`}</span>
