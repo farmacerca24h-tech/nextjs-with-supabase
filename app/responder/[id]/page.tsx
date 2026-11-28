@@ -1,5 +1,4 @@
 "use client";
-export const dynamic = "force-dynamic";
 
 import { useState, useEffect, Suspense } from "react";
 import { useParams } from "next/navigation";
@@ -48,7 +47,6 @@ function ResponderContenido() {
           setMensaje(`Ya respondiste: ${data.respuesta}`);
         }
       } else {
-        // Si no hay tabla o no hay id, mostramos ejemplo para no dejar la página en blanco
         setConsulta({
           id: id,
           localidad: "Málaga",
@@ -68,7 +66,6 @@ function ResponderContenido() {
 
   const responder = async (respuesta: string) => {
     setMensaje("Enviando respuesta...");
-    // Intentamos guardar en Supabase, si no hay tabla no pasa nada, no se borra nada
     try {
       await supabase
         .from("solicitudes_farmacia")
