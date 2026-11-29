@@ -88,7 +88,7 @@ export default function Page() {
   return (
     <main style={{ maxWidth: 480, width: "100%", margin: "0 auto", padding: 12, fontFamily: "sans-serif", background: "#fff", boxSizing: "border-box", overflowX: "hidden" }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, width: "100%", boxSizing: "border-box" }}>
-        <img src="/logo.png" alt="Farmacerca 24h - A un mensaje de ti" style={{ height: "80px", width: "auto", maxWidth: "100%", display: "block" }} />
+        <img src="/logo.png" alt="Farmacerca 24h - A un mensaje de ti" style={{ height: "110px", width: "auto", maxWidth: "100%", display: "block" }} />
         <button onClick={() => alert("Para descargar el acceso directo: en tu móvil toca Compartir y luego Añadir a pantalla de inicio.")} style={{ background: "#0090ff", color: "#fff", border: "none", padding: "12px 12px", borderRadius: 10, fontWeight: "bold", fontSize: 14, width: "100%", boxSizing: "border-box", whiteSpace: "normal", textAlign: "center" }}>⬇ Descargar acceso directo</button>
       </div>
       <div style={{ display: "flex", gap: 8, margin: "12px 0" }}>
@@ -124,7 +124,7 @@ export default function Page() {
           <div onClick={() => { if (!localidad) pedirCiudad(); }} style={{ position: "relative", display: "flex", alignItems: "center", border: `2px solid ${localidad ? "#16a34a" : "#ccc"}`, borderRadius: 12, overflow: "hidden", background: localidad ? "#f0fdf4" : "#f5f5f5", width: "100%", boxSizing: "border-box", paddingRight: 6, gap: 2 }}>
             <span style={{ position: "absolute", left: 12, top: 12, fontSize: 18, zIndex: 2, pointerEvents: "none" }}>🔍</span>
             <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 2 }}>
-              <input value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { agregarProducto(); } }} onFocus={() => { if (!localidad) pedirCiudad(); }} placeholder={localidad ? "Escribe el producto." : "Primero elige tu ciudad..."} style={{ flex: 1, minWidth: 0, padding: "14px 2px 14px 40px", border: "none", background: "transparent", fontSize: 19, color: "#666" }} />
+              <input value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { agregarProducto(); } }} onFocus={() => { if (!localidad) pedirCiudad(); }} placeholder="Escribe el producto." style={{ flex: 1, minWidth: 0, padding: "14px 2px 14px 40px", border: "none", background: "transparent", fontSize: 19, color: "#666" }} />
               <button onClick={agregarProducto} style={{ background: "#e5e7eb", color: "#666", border: "1px solid #d1d5db", padding: "6px 12px", borderRadius: 8, fontWeight: "bold", fontSize: 28, lineHeight: 1, whiteSpace: "nowrap", flexShrink: 0 }}>+</button>
             </div>
             <button onClick={pulsarTerminado} style={{ background: terminado ? "#15803d" : "#16a34a", color: "#fff", border: "none", padding: "10px 14px", borderRadius: 10, fontWeight: "bold", fontSize: 15, whiteSpace: "nowrap", flexShrink: 0, marginLeft: 8 }}>Listo</button>
@@ -139,8 +139,11 @@ export default function Page() {
             </>
           )}
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <button onClick={() => { if (!pedirCiudad()) return; buscarGuardia(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#dbeafe", border: "1.5px solid #0090ff", fontSize: 13, color: "#000" }}>🌙 Farmacias de guardia →<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>{localidad ? "Solo guardias de hoy en Maps" : "🔴 Elige ciudad primero"}</span></button>
-            <button onClick={() => { if (!pedirCiudad()) return; buscarCercanas(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#e6f7ee", border: "1.5px solid #16a34a", fontSize: 13, color: "#000" }}>Farmacias cercanas →<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>{localidad ? "Cerca de ti en Maps" : "🔴 Elige ciudad primero"}</span></button>
+            <button onClick={() => { if (!pedirCiudad()) return; buscarGuardia(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#dbeafe", border: "1.5px solid #0090ff", fontSize: 13, color: "#000" }}>🌙 Farmacias de guardia →<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>Solo guardias de hoy en Maps</span></button>
+            <button onClick={() => { if (!pedirCiudad()) return; buscarCercanas(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#e6f7ee", border: "1.5px solid #16a34a", fontSize: 13, color: "#000" }}>Farmacias cercanas →<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>Cerca de ti en Maps</span></button>
+          </div>
+          <div style={{ textAlign: "center", padding: "10px 0 2px" }}>
+            <img src="/logo.png" alt="Farmacerca 24h - A un mensaje de ti" style={{ height: "62px", width: "auto", display: "block", margin: "0 auto" }} />
           </div>
           <div style={{ background: "#e6f7ee", border: "1.5px solid #16a34a", borderRadius: 10, padding: 8, marginTop: 8 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><div style={{ fontSize: 13 }}><b>Contacto FarmaCerca 24 h</b><br /><span style={{ fontSize: 12 }}>¿Dudas o ayuda? Toca para escribirnos.</span></div><button onClick={() => window.open(`https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda, ¿me ayudáis?")}`, "_blank")} style={{ background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "6px 10px", borderRadius: 8, fontWeight: "bold", fontSize: 13, whiteSpace: "nowrap" }}>💬 Chat →</button></div>
@@ -157,7 +160,6 @@ export default function Page() {
         </div>
       )}
       <footer style={{ textAlign: "center", padding: "12px 0 6px" }}>
-        <img src="/logo.png" alt="Farmacerca 24h - A un mensaje de ti" style={{ height: "62px", width: "auto", display: "block", margin: "0 auto" }} />
         <div style={{ background: "#e6f7ee", border: "1.5px solid #16a34a", borderRadius: 16, padding: 8, margin: "8px 0", fontWeight: "bold", fontSize: 13 }}>Aviso Legal &nbsp;•&nbsp; Privacidad &nbsp;•&nbsp; Términos &nbsp;•&nbsp; Cookies</div>
         <p style={{ fontSize: 12 }}>Farmacerca 24 h solo informa de disponibilidad.<br />La venta y dispensación la realiza la farmacia autorizada.</p>
         <p style={{ fontSize: 11, color: "#666" }}>{farmaciasLista.length} farmacias • {localidades.length} ciudades y pedanías</p>
