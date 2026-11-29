@@ -131,9 +131,7 @@ export default function Page() {
           </div>
           {productos.map((p, i) => (<div key={i} style={{ display: "flex", justifyContent: "space-between", background: "#f0fdf4", padding: 10, borderRadius: 10, marginTop: 8, border: "1px solid #bbf7d0" }}><span>💊 {p}</span><button onClick={() => setProductos(productos.filter((_, x) => x !== i))} style={{ border: "none", background: "none", fontSize: 16 }}>❌</button></div>))}
           {terminado && <p style={{ background: "#dcfce7", border: "1.5px solid #16a34a", padding: 10, borderRadius: 10, fontSize: 14, fontWeight: "bold", textAlign: "center", margin: "8px 0 0" }}>Listo. Ya puedes tocar Consultar en la farmacia que quieras.</p>}
-          {!localidad ? (
-            <div style={{ border: "2px dashed #ccc", borderRadius: 10, padding: 14, marginTop: 10, textAlign: "center", background: "#fffbeb" }}><p style={{ fontSize: 16, fontWeight: "bold", margin: 0, color: "#333" }}>🔴 Elige tu ciudad o pedanía</p><p style={{ fontSize: 13, margin: "6px 0 0" }}>Aquí saldrán las farmacias cuando elijas tu ciudad en el buscador de arriba.</p></div>
-          ) : (
+          {localidad && (
             <>
               <p style={{ fontWeight: "bold", fontSize: 18, margin: "10px 0 4px", color: "#000" }}>🏪 Farmacias en {localidad} ({seleccionadasLista.length})</p>
               <p style={{ fontWeight: "bold", fontSize: 15, margin: "0 0 8px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: 8, padding: "9px 10px", lineHeight: 1.6 }}><span style={{ color: "#16a34a", fontSize: 17 }}>✓</span> en stock &nbsp; <span style={{ color: "#dc2626", fontSize: 17 }}>✗</span> Sin stock &nbsp; <span style={{ fontSize: 17 }}>👁</span> otra marca &nbsp; <span style={{ fontSize: 17 }}>✏️</span> Bajo pedido</p>
