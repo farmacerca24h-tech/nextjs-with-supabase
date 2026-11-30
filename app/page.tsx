@@ -111,9 +111,10 @@ export default function Page() {
   const estiloLeyenda: React.CSSProperties = { display: "flex", alignItems: "center", gap: 1, whiteSpace: "nowrap", fontSize: 10, lineHeight: 1, letterSpacing: "-0.2px" };
   return (
     <main style={{ maxWidth: 480, width: "100%", margin: "0 auto", padding: 12, fontFamily: "sans-serif", background: "#fff", boxSizing: "border-box", overflowX: "hidden", paddingBottom: 80 }}>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: "100%", boxSizing: "border-box", padding: "6px 0 10px" }}>
-        <img src="/logo.png" alt="Farmacerca 24h - A un mensaje de ti" style={{ height: "110px", width: "auto", maxWidth: "100%", display: "block", boxShadow: "none", filter: "none" }} />
-        <div style={{ display: "flex", flexDirection: "row", gap: 8, width: "100%", boxSizing: "border-box" }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0, width: "100%", boxSizing: "border-box", padding: "6px 0 10px" }}>
+        <img src="/logo.png" alt="Farmacerca 24h" style={{ height: "110px", width: "auto", maxWidth: "100%", display: "block", boxShadow: "none", filter: "none" }} />
+        <div style={{ color: "#16a34a", fontWeight: "bold", fontSize: 16, marginTop: -6, textAlign: "center" }}>A un mensaje de ti</div>
+        <div style={{ display: "flex", flexDirection: "row", gap: 8, width: "100%", boxSizing: "border-box", marginTop: 6 }}>
           <button onClick={abrirCompartir} style={{ flex: 1, minWidth: 0, background: "#f0fdf4", color: "#16a34a", border: "2px solid #16a34a", padding: "11px 2px", borderRadius: 12, fontWeight: "bold", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", gap: 5, whiteSpace: "nowrap", boxSizing: "border-box", boxShadow: "none", outline: "none" }}>{compartido ? "✅ ¡Compartido!" : <><span style={estiloFlechaGris}>↗️</span> Compartir</>}</button>
           <button onClick={() => setMostrarDescargar(true)} style={{ flex: 1, minWidth: 0, background: "#f0fdf4", color: "#16a34a", border: "2px solid #16a34a", padding: "11px 2px", borderRadius: 12, fontWeight: "bold", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", gap: 5, whiteSpace: "nowrap", boxSizing: "border-box", boxShadow: "none", outline: "none" }}><span style={estiloFlechaGris}>⬇️</span> Descargar</button>
         </div>
@@ -170,11 +171,12 @@ export default function Page() {
           </div>
           <div style={{ background: "#e6f7ee", border: "1.5px solid #16a34a", borderRadius: 10, padding: "8px 8px 8px", marginTop: 8, overflow: "hidden", boxShadow: "none" }}>
             <div style={{ textAlign: "left", padding: "2px 0 6px 4px" }}>
-              <div style={{ color: "#16a34a", fontWeight: "bold", fontSize: 20, lineHeight: 1.1, textAlign: "left" }}>FarmaCerca 24h</div>
+              <div style={{ color: "#000000", fontWeight: "bold", fontSize: 20, lineHeight: 1.1, textAlign: "left" }}>FarmaCerca 24h</div>
               <div style={{ color: "#16a34a", fontSize: 13, fontWeight: "bold", marginTop: 2, textAlign: "left" }}>A un mensaje de ti</div>
             </div>
-            <div style={{ display: "flex", justifyContent: "flex-start" }}>
-              <button onClick={() => window.open(`https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda, ¿me ayudáis?")}`, "_blank")} style={{ background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "7px 12px", borderRadius: 8, fontWeight: "bold", fontSize: 12, whiteSpace: "nowrap", boxShadow: "none", textAlign: "center", boxSizing: "border-box", width: "auto" }}>💬 Chat de ayuda →</button>
+            <div style={{ display: "flex", gap: 8, justifyContent: "space-between", alignItems: "stretch" }}>
+              <button onClick={() => window.open(`https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda, ¿me ayudáis?")}`, "_blank")} style={{ flex: 1, minWidth: 0, background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "10px 4px", borderRadius: 8, fontWeight: "bold", fontSize: 12, whiteSpace: "nowrap", boxShadow: "none", textAlign: "center", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center" }}>💬 Chat de ayuda →</button>
+              <a href={`mailto:${EMAIL_CONTACTO}?subject=${encodeURIComponent("Duda FarmaCerca 24h")}&body=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda: ")}`} style={{ flex: 1, minWidth: 0, background: "#fff", color: "#0369a1", border: "1.5px solid #0369a1", padding: "10px 4px", borderRadius: 8, fontWeight: "bold", fontSize: 11, textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 3, boxSizing: "border-box", boxShadow: "none", overflow: "hidden", wordBreak: "break-all", lineHeight: 1.2, textAlign: "center" }}>✉️ {EMAIL_CONTACTO}</a>
             </div>
           </div>
         </>
