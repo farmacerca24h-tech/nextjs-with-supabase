@@ -39,6 +39,7 @@ export default function Page() {
   const [seleccionadas, setSeleccionadas] = useState<string[]>([]);
   const [enviadasA, setEnviadasA] = useState<string[]>([]);
   const [terminado, setTerminado] = useState(false);
+  const [compartido, setCompartido] = useState(false);
   useEffect(() => {
     const cargarDatos = async () => {
       const fechaActiva = getFechaGuardiaActivaMadrid();
@@ -80,12 +81,31 @@ export default function Page() {
   const buscarCercanas = () => { if (!pedirCiudad()) return; setGuardia(false); setDiurno(true); window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("farmacias en " + localidad)}`, "_blank"); };
   const buscarGuardia = () => { if (!pedirCiudad()) return; setGuardia(true); setDiurno(false); window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("farmacia de guardia en " + localidad)}`, "_blank"); };
   const pulsarTerminado = () => { if (!pedirCiudad()) return; if (texto.trim()) { setProductos([...productos, texto.trim()]); setTexto(""); } setTerminado(true); setEnviadasA([]); };
+  const compartirAccesoDirecto = async () => {
+    const url = window.location.href;
+    const textoCompartir = "Mira FarmaCerca 24h, a un mensaje de ti. Consulta si tu farmacia tiene tu producto en stock y guarda el acceso directo en tu móvil: ";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "FarmaCerca 24h - A un mensaje de ti", text: textoCompartir, url });
+        setCompartido(true);
+        setTimeout(() => setCompartido(false), 3000);
+      } else {
+        await navigator.clipboard.writeText(textoCompartir + url);
+        window.open(`https://wa.me/?text=${encodeURIComponent(textoCompartir + url)}`, "_blank");
+        setCompartido(true);
+        setTimeout(() => setCompartido(false), 3000);
+      }
+    } catch (e) {
+      window.open(`https://wa.me/?text=${encodeURIComponent(textoCompartir + url)}`, "_blank");
+    }
+  };
   const rojoCiudad = errorCiudad && !localidad;
   return (
     <main style={{ maxWidth: 480, width: "100%", margin: "0 auto", padding: 12, fontFamily: "sans-serif", background: "#fff", boxSizing: "border-box", overflowX: "hidden" }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, width: "100%", boxSizing: "border-box" }}>
         <img src="/logo.png" alt="Farmacerca 24h - A un mensaje de ti" style={{ height: "110px", width: "auto", maxWidth: "100%", display: "block" }} />
-        <button onClick={() => alert("Para descargar el acceso directo: en tu móvil toca Compartir y luego Añadir a pantalla de inicio.")} style={{ background: "#0090ff", color: "#fff", border: "none", padding: "12px 12px", borderRadius: 10, fontWeight: "bold", fontSize: 14, width: "100%", boxSizing: "border-box", whiteSpace: "normal", textAlign: "center" }}>⬇ Descargar acceso directo</button>
+        <button onClick={compartirAccesoDirecto} style={{ background: "#0090ff", color: "#fff", border: "none", padding: "12px 12px", borderRadius: 10, fontWeight: "bold", fontSize: 14, width: "100%", boxSizing: "border-box", whiteSpace: "normal", textAlign: "center" }}>{compartido ? "✅ ¡Compartido! Ya puedes mandarlo a todos" : "↗️ Compartir acceso directo a todos los teléfonos"}</button>
+        {compartido && <p style={{ fontSize: 12, color: "#16a34a", fontWeight: "bold", margin: 0, textAlign: "center" }}>Elige WhatsApp y manda el enlace. Quien lo toque, lo guarda en su móvil.</p>}
       </div>
       <div style={{ display: "flex", gap: 8, margin: "12px 0" }}>
         <button onClick={() => setVista("cliente")} style={{ flex: 1, padding: 10, borderRadius: 10, background: vista === "cliente" ? "#16a34a" : "#eee", color: vista === "cliente" ? "#fff" : "#000", border: "none", fontWeight: "bold" }}>👤 Soy CLIENTE</button>
