@@ -40,6 +40,7 @@ export default function Page() {
   const [enviadasA, setEnviadasA] = useState<string[]>([]);
   const [terminado, setTerminado] = useState(false);
   const [compartido, setCompartido] = useState(false);
+  const [mostrarCompartir, setMostrarCompartir] = useState(false);
   useEffect(() => {
     const cargarDatos = async () => {
       const fechaActiva = getFechaGuardiaActivaMadrid();
@@ -81,31 +82,26 @@ export default function Page() {
   const buscarCercanas = () => { if (!pedirCiudad()) return; setGuardia(false); setDiurno(true); window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("farmacias en " + localidad)}`, "_blank"); };
   const buscarGuardia = () => { if (!pedirCiudad()) return; setGuardia(true); setDiurno(false); window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("farmacia de guardia en " + localidad)}`, "_blank"); };
   const pulsarTerminado = () => { if (!pedirCiudad()) return; if (texto.trim()) { setProductos([...productos, texto.trim()]); setTexto(""); } setTerminado(true); setEnviadasA([]); };
-  const compartirAccesoDirecto = async () => {
+  const textoCompartir = "Mira FarmaCerca 24h, a un mensaje de ti. Consulta si tu farmacia tiene tu producto en stock y guarda el acceso directo en tu móvil: ";
+  const abrirCompartir = () => { setMostrarCompartir(true); };
+  const cerrarCompartir = () => { setMostrarCompartir(false); };
+  const compartirProximidad = async () => {
     const url = window.location.href;
-    const textoCompartir = "Mira FarmaCerca 24h, a un mensaje de ti. Consulta si tu farmacia tiene tu producto en stock y guarda el acceso directo en tu móvil: ";
     try {
-      if (navigator.share) {
-        await navigator.share({ title: "FarmaCerca 24h - A un mensaje de ti", text: textoCompartir, url });
-        setCompartido(true);
-        setTimeout(() => setCompartido(false), 3000);
-      } else {
-        await navigator.clipboard.writeText(textoCompartir + url);
-        window.open(`https://wa.me/?text=${encodeURIComponent(textoCompartir + url)}`, "_blank");
-        setCompartido(true);
-        setTimeout(() => setCompartido(false), 3000);
-      }
-    } catch (e) {
-      window.open(`https://wa.me/?text=${encodeURIComponent(textoCompartir + url)}`, "_blank");
-    }
+      if (navigator.share) { await navigator.share({ title: "FarmaCerca 24h - A un mensaje de ti", text: textoCompartir, url }); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); }
+      else { await navigator.clipboard.writeText(textoCompartir + url); alert("Enlace copiado. Ahora activa Bluetooth y Wi-Fi y elige un dispositivo cercano."); }
+    } catch (e) {}
   };
+  const compartirWhatsApp = () => { window.open(`https://wa.me/?text=${encodeURIComponent(textoCompartir + window.location.href)}`, "_blank"); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
+  const compartirCorreo = () => { window.open(`mailto:?subject=${encodeURIComponent("FarmaCerca 24h")}&body=${encodeURIComponent(textoCompartir + window.location.href)}`, "_blank"); setMostrarCompartir(false); };
+  const copiarEnlace = async () => { await navigator.clipboard.writeText(window.location.href); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
   const rojoCiudad = errorCiudad && !localidad;
+  const estiloCaja: React.CSSProperties = { background: "#fff", border: "1.5px solid #e5e7eb", borderRadius: 12, padding: "14px 6px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, cursor: "pointer", textAlign: "center" };
   return (
     <main style={{ maxWidth: 480, width: "100%", margin: "0 auto", padding: 12, fontFamily: "sans-serif", background: "#fff", boxSizing: "border-box", overflowX: "hidden", paddingBottom: 80 }}>
-      {/* CABECERA LIMPIA */}
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: "100%", boxSizing: "border-box", padding: "6px 0 10px" }}>
         <img src="/logo.png" alt="Farmacerca 24h - A un mensaje de ti" style={{ height: "110px", width: "auto", maxWidth: "100%", display: "block" }} />
-        <button onClick={compartirAccesoDirecto} style={{ background: "#fff", color: "#0090ff", border: "1.5px solid #0090ff", padding: "7px 16px", borderRadius: 999, fontWeight: "bold", fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>{compartido ? "✅ ¡Compartido!" : "↗️ Compartir"}</button>
+        <button onClick={abrirCompartir} style={{ background: "#fff", color: "#0090ff", border: "1.5px solid #0090ff", padding: "7px 16px", borderRadius: 999, fontWeight: "bold", fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>{compartido ? "✅ ¡Compartido!" : "↗️ Compartir"}</button>
         {compartido && <p style={{ fontSize: 12, color: "#16a34a", fontWeight: "bold", margin: 0, textAlign: "center" }}>Elige WhatsApp y mándalo a todos.</p>}
       </div>
       <div style={{ display: "flex", gap: 8, margin: "4px 0 12px" }}>
@@ -181,8 +177,24 @@ export default function Page() {
         <p style={{ fontSize: 12 }}>Farmacerca 24 h solo informa de disponibilidad.<br />La venta y dispensación la realiza la farmacia autorizada.</p>
         <p style={{ fontSize: 11, color: "#666" }}>{farmaciasLista.length} farmacias • {localidades.length} ciudades y pedanías</p>
       </footer>
-      {/* BOTÓN FLOTANTE PARA COMPARTIR - SIEMPRE VISIBLE */}
-      <button onClick={compartirAccesoDirecto} style={{ position: "fixed", bottom: 18, right: 18, width: 56, height: 56, borderRadius: "50%", background: "#0090ff", color: "#fff", border: "none", fontSize: 24, boxShadow: "0 4px 14px rgba(0,0,0,0.25)", zIndex: 100 }}>↗️</button>
+      <button onClick={abrirCompartir} style={{ position: "fixed", bottom: 18, right: 18, width: 56, height: 56, borderRadius: "50%", background: "#0090ff", color: "#fff", border: "none", fontSize: 24, boxShadow: "0 4px 14px rgba(0,0,0,0.25)", zIndex: 100 }}>↗️</button>
+      {mostrarCompartir && (
+        <div onClick={cerrarCompartir} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 200, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", width: "100%", maxWidth: 480, borderRadius: "20px 20px 0 0", padding: "16px 14px 22px", boxSizing: "border-box" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><b style={{ fontSize: 17 }}>Compartir FarmaCerca 24h</b><button onClick={cerrarCompartir} style={{ border: "none", background: "#eee", borderRadius: "50%", width: 30, height: 30, fontSize: 16 }}>✕</button></div>
+            <p style={{ fontSize: 13, color: "#666", margin: "6px 0 12px" }}>Elige cómo quieres mandarlo:</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+              <div onClick={compartirWhatsApp} style={estiloCaja}><span style={{ fontSize: 28 }}>💬</span><b style={{ fontSize: 12 }}>WhatsApp</b><span style={{ fontSize: 11, color: "#666" }}>A todos</span></div>
+              <div onClick={compartirProximidad} style={{ ...estiloCaja, borderColor: "#0090ff", background: "#eff6ff" }}><span style={{ fontSize: 28 }}>📡</span><b style={{ fontSize: 12 }}>En proximidad</b><span style={{ fontSize: 11, color: "#666" }}>Bluetooth y Wi-Fi</span></div>
+              <div onClick={copiarEnlace} style={estiloCaja}><span style={{ fontSize: 28 }}>🔗</span><b style={{ fontSize: 12 }}>Copiar enlace</b><span style={{ fontSize: 11, color: "#666" }}>Para pegar</span></div>
+              <div onClick={compartirCorreo} style={estiloCaja}><span style={{ fontSize: 28 }}>✉️</span><b style={{ fontSize: 12 }}>Correo</b><span style={{ fontSize: 11, color: "#666" }}>Gmail / Outlook</span></div>
+              <div onClick={() => { window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`, "_blank"); setMostrarCompartir(false); }} style={estiloCaja}><span style={{ fontSize: 28 }}>📘</span><b style={{ fontSize: 12 }}>Facebook</b><span style={{ fontSize: 11, color: "#666" }}>Publicar</span></div>
+              <div onClick={() => { window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(textoCompartir)}&url=${encodeURIComponent(window.location.href)}`, "_blank"); setMostrarCompartir(false); }} style={estiloCaja}><span style={{ fontSize: 28 }}>✖️</span><b style={{ fontSize: 12 }}>X / Twitter</b><span style={{ fontSize: 11, color: "#666" }}>Publicar</span></div>
+            </div>
+            <p style={{ fontSize: 12, color: "#666", textAlign: "center", margin: "14px 0 0" }}>Para En proximidad, ten Bluetooth y Wi-Fi activados en los dos móviles.</p>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
