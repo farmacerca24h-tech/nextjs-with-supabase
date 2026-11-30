@@ -101,13 +101,14 @@ export default function Page() {
   };
   const rojoCiudad = errorCiudad && !localidad;
   return (
-    <main style={{ maxWidth: 480, width: "100%", margin: "0 auto", padding: 12, fontFamily: "sans-serif", background: "#fff", boxSizing: "border-box", overflowX: "hidden" }}>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, width: "100%", boxSizing: "border-box" }}>
+    <main style={{ maxWidth: 480, width: "100%", margin: "0 auto", padding: 12, fontFamily: "sans-serif", background: "#fff", boxSizing: "border-box", overflowX: "hidden", paddingBottom: 80 }}>
+      {/* CABECERA LIMPIA */}
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: "100%", boxSizing: "border-box", padding: "6px 0 10px" }}>
         <img src="/logo.png" alt="Farmacerca 24h - A un mensaje de ti" style={{ height: "110px", width: "auto", maxWidth: "100%", display: "block" }} />
-        <button onClick={compartirAccesoDirecto} style={{ background: "#0090ff", color: "#fff", border: "none", padding: "12px 12px", borderRadius: 10, fontWeight: "bold", fontSize: 14, width: "100%", boxSizing: "border-box", whiteSpace: "normal", textAlign: "center" }}>{compartido ? "✅ ¡Compartido! Ya puedes mandarlo a todos" : "↗️ Compartir acceso directo a todos los teléfonos"}</button>
-        {compartido && <p style={{ fontSize: 12, color: "#16a34a", fontWeight: "bold", margin: 0, textAlign: "center" }}>Elige WhatsApp y manda el enlace. Quien lo toque, lo guarda en su móvil.</p>}
+        <button onClick={compartirAccesoDirecto} style={{ background: "#fff", color: "#0090ff", border: "1.5px solid #0090ff", padding: "7px 16px", borderRadius: 999, fontWeight: "bold", fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>{compartido ? "✅ ¡Compartido!" : "↗️ Compartir"}</button>
+        {compartido && <p style={{ fontSize: 12, color: "#16a34a", fontWeight: "bold", margin: 0, textAlign: "center" }}>Elige WhatsApp y mándalo a todos.</p>}
       </div>
-      <div style={{ display: "flex", gap: 8, margin: "12px 0" }}>
+      <div style={{ display: "flex", gap: 8, margin: "4px 0 12px" }}>
         <button onClick={() => setVista("cliente")} style={{ flex: 1, padding: 10, borderRadius: 10, background: vista === "cliente" ? "#16a34a" : "#eee", color: vista === "cliente" ? "#fff" : "#000", border: "none", fontWeight: "bold" }}>👤 Soy CLIENTE</button>
         <button onClick={() => setVista("farmacia")} style={{ flex: 1, padding: 10, borderRadius: 10, background: vista === "farmacia" ? "#0ea5e9" : "#eee", color: vista === "farmacia" ? "#fff" : "#000", border: "none", fontWeight: "bold" }}>🏪 Soy FARMACIA (Prueba)</button>
       </div>
@@ -180,6 +181,8 @@ export default function Page() {
         <p style={{ fontSize: 12 }}>Farmacerca 24 h solo informa de disponibilidad.<br />La venta y dispensación la realiza la farmacia autorizada.</p>
         <p style={{ fontSize: 11, color: "#666" }}>{farmaciasLista.length} farmacias • {localidades.length} ciudades y pedanías</p>
       </footer>
+      {/* BOTÓN FLOTANTE PARA COMPARTIR - SIEMPRE VISIBLE */}
+      <button onClick={compartirAccesoDirecto} style={{ position: "fixed", bottom: 18, right: 18, width: 56, height: 56, borderRadius: "50%", background: "#0090ff", color: "#fff", border: "none", fontSize: 24, boxShadow: "0 4px 14px rgba(0,0,0,0.25)", zIndex: 100 }}>↗️</button>
     </main>
   );
 }
