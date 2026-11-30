@@ -106,13 +106,14 @@ export default function Page() {
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&color=16a34a&data=${encodeURIComponent(urlActual || "https://farmacerca24h.es")}`;
   const rojoCiudad = errorCiudad && !localidad;
   const estiloCaja: React.CSSProperties = { background: "#fff", border: "1.5px solid #e5e7eb", borderRadius: 12, padding: "14px 6px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, cursor: "pointer", textAlign: "center" };
+  const estiloBotonArriba: React.CSSProperties = { background: "#f0fdf4", color: "#16a34a", border: "2px solid #16a34a", padding: "10px 16px", borderRadius: 12, fontWeight: "bold", fontSize: 13, display: "flex", alignItems: "center", gap: 6 };
   return (
     <main style={{ maxWidth: 480, width: "100%", margin: "0 auto", padding: 12, fontFamily: "sans-serif", background: "#fff", boxSizing: "border-box", overflowX: "hidden", paddingBottom: 80 }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: "100%", boxSizing: "border-box", padding: "6px 0 10px" }}>
         <img src="/logo.png" alt="Farmacerca 24h - A un mensaje de ti" style={{ height: "110px", width: "auto", maxWidth: "100%", display: "block" }} />
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
-          <button onClick={abrirCompartir} style={{ background: "#fff", color: "#0090ff", border: "1.5px solid #0090ff", padding: "7px 16px", borderRadius: 999, fontWeight: "bold", fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>{compartido ? "✅ ¡Compartido!" : "↗️ Compartir"}</button>
-          <button onClick={() => setMostrarDescargar(true)} style={{ background: "#16a34a", color: "#fff", border: "1.5px solid #16a34a", padding: "7px 16px", borderRadius: 999, fontWeight: "bold", fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>⬇️ Descargar acceso directo</button>
+          <button onClick={abrirCompartir} style={estiloBotonArriba}>{compartido ? "✅ ¡Compartido!" : "↗️ Compartir"}</button>
+          <button onClick={() => setMostrarDescargar(true)} style={estiloBotonArriba}>⬇️ Descargar acceso directo</button>
         </div>
         {compartido && <p style={{ fontSize: 12, color: "#16a34a", fontWeight: "bold", margin: 0, textAlign: "center" }}>Elige WhatsApp y mándalo.</p>}
       </div>
@@ -125,7 +126,7 @@ export default function Page() {
           <p style={{ fontWeight: "bold", margin: "8px 0 4px", fontSize: 18 }}>1º Elige tu ciudad o pedanía:</p>
           <div style={{ position: "relative", width: "100%", boxSizing: "border-box" }}>
             <span style={{ position: "absolute", left: 12, top: 13, fontSize: 18, zIndex: 2 }}>📌</span>
-            <input value={busquedaCiudad} onChange={(e) => { setBusquedaCiudad(e.target.value); setMostrarSugerencias(true); setErrorCiudad(false); setCiudadFijada(false); if (e.target.value === "") setLocalidad(""); }} onFocus={() => setMostrarSugerencias(true)} placeholder="Escribe tu ciudad... ej: Marbella" style={{ width: "100%", padding: "14px 95px 14px 40px", borderRadius: 12, border: rojoCiudad ? "2px solid #dc2626" : "2px solid #16a34a", fontSize: 16, background: rojoCiudad ? "#fee2e2" : "#f0fdf4", boxSizing: "border-box" }} />
+            <input value={busquedaCiudad} onChange={(e) => { setBusquedaCiudad(e.target.value); setMostrarSugerencias(true); setErrorCiudad(false); setCiudadFijada(false); if (e.target.value === "") setLocalidad(""); }} onFocus={() => setMostrarSugerencias(true)} placeholder="Escribe tú ciudad o pedanía" style={{ width: "100%", padding: "14px 95px 14px 40px", borderRadius: 12, border: rojoCiudad ? "2px solid #dc2626" : "2px solid #16a34a", fontSize: 16, background: rojoCiudad ? "#fee2e2" : "#f0fdf4", boxSizing: "border-box" }} />
             {localidad && <span style={{ position: "absolute", right: 32, top: 15, fontSize: 12, fontWeight: "bold", color: "#16a34a", background: "#dcfce7", border: "1px solid #16a34a", borderRadius: 999, padding: "3px 8px", zIndex: 2, whiteSpace: "nowrap" }}>{listaActiva.filter((f) => f[1] === localidad).length} farmacias</span>}
             <button onClick={() => setMostrarSugerencias(!mostrarSugerencias)} style={{ position: "absolute", right: 12, top: 13, background: "transparent", color: "#16a34a", border: "none", fontSize: 14, fontWeight: "bold", zIndex: 3, padding: 0 }}>▼</button>
             {mostrarSugerencias && (
