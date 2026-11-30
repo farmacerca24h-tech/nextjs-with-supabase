@@ -1,4 +1,4 @@
-"use client";
+v"use client";
 import { useState, useEffect } from "react";
 import { createClient } from "@supabase/supabase-js";
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
@@ -125,15 +125,14 @@ export default function Page() {
             )}
           </div>
           {localidad && <p style={{ fontSize: 13, color: "#16a34a", fontWeight: "bold", margin: "6px 0 0" }}>{ciudadFijada ? "📌 Ciudad fijada: " : "✅ Has elegido: "}{localidad} ({listaActiva.filter((f) => f[1] === localidad).length} farmacias)</p>}
-          <p style={{ fontWeight: "bold", margin: "6px 0 6px", fontSize: 18 }}>Para el chat, marcar si estamos en horario:</p>
-          {guardia && !festivo && <p style={{ background: "#fef3c7", border: "1px solid #f59e0b", padding: 8, borderRadius: 8, fontSize: 13, margin: "2px 0" }}>🌙 Es de noche: las farmacias diurnas ya han cerrado. Se marcará solo <b>De guardia</b> para que solo escribas a las de guardia.</p>}
-          {festivo && <p style={{ background: "#fee2e2", border: "1px solid #ef4444", padding: 8, borderRadius: 8, fontSize: 13, margin: "2px 0" }}>📅 Hoy es <b>Festivo en {localidad || "tu ciudad"}</b>: las farmacias diurnas están cerradas. Solo quedan las de guardia.</p>}
-          <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: 4, width: "100%", boxSizing: "border-box", fontSize: 15, fontWeight: "bold" }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 4, whiteSpace: "nowrap", flexShrink: 0, fontSize: 15 }}><input type="checkbox" checked={diurno} onChange={() => setDiurno(!diurno)} style={{ width: 20, height: 20, margin: 0 }} /><span style={{ fontSize: 17 }}>☀️</span> Diurno</label>
-            <label style={{ display: "flex", alignItems: "center", gap: 4, whiteSpace: "nowrap", flexShrink: 0, fontSize: 15 }}><input type="checkbox" checked={guardia} onChange={() => setGuardia(!guardia)} style={{ width: 20, height: 20, margin: 0 }} /><span style={{ fontSize: 17 }}>🌙</span> Guardia</label>
-            <label style={{ display: "flex", alignItems: "center", gap: 4, whiteSpace: "nowrap", flexShrink: 0, fontSize: 15 }}><input type="checkbox" checked={festivo} onChange={() => setFestivo(!festivo)} style={{ width: 20, height: 20, margin: 0 }} /><span style={{ fontSize: 17 }}>📅</span> Festivo</label>
-          </div>
-          <h3 style={{ color: localidad ? "#16a34a" : "#999", fontSize: 22, margin: "6px 0 4px" }}>💬 Chats de consultas</h3>
+          {localidad && (
+            <>
+              {festivo && <p style={{ background: "#fee2e2", border: "1px solid #ef4444", padding: 10, borderRadius: 10, fontSize: 13, margin: "8px 0 0", lineHeight: 1.5 }}>📅 Hoy es <b>Festivo en {localidad}</b><br />Disponibilidad: <b>Solo farmacias de guardia</b></p>}
+              {!festivo && guardia && <p style={{ background: "#fef3c7", border: "1px solid #f59e0b", padding: 10, borderRadius: 10, fontSize: 13, margin: "8px 0 0", lineHeight: 1.5 }}>🌙 Ahora en <b>{localidad}</b><br />Disponibilidad: <b>Solo farmacias de guardia</b></p>}
+              {!festivo && !guardia && diurno && <p style={{ background: "#dcfce7", border: "1px solid #16a34a", padding: 10, borderRadius: 10, fontSize: 13, margin: "8px 0 0", lineHeight: 1.5 }}>☀️ Ahora en <b>{localidad}</b><br />Disponibilidad: <b>Farmacias abiertas en horario diurno</b></p>}
+            </>
+          )}
+          <h3 style={{ color: localidad ? "#16a34a" : "#999", fontSize: 22, margin: "10px 0 4px" }}>💬 Chats de consultas</h3>
           <div onClick={() => { if (!localidad) pedirCiudad(); }} style={{ position: "relative", display: "flex", alignItems: "center", border: `2px solid ${localidad ? "#16a34a" : "#ccc"}`, borderRadius: 12, overflow: "hidden", background: localidad ? "#f0fdf4" : "#f5f5f5", width: "100%", boxSizing: "border-box", paddingRight: 4, gap: 4 }}>
             <span style={{ position: "absolute", left: 10, top: 13, fontSize: 17, zIndex: 2, pointerEvents: "none" }}>🔍</span>
             <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 4 }}>
