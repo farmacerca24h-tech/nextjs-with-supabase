@@ -112,10 +112,8 @@ export default function Page() {
   return (
     <main style={{ maxWidth: 480, width: "100%", margin: "0 auto", padding: 12, fontFamily: "sans-serif", background: "#fff", boxSizing: "border-box", overflowX: "hidden", paddingBottom: 80 }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: "100%", boxSizing: "border-box", padding: "6px 0 10px" }}>
-        <div style={{ textAlign: "center", lineHeight: 1 }}>
-          <div style={{ color: "#000000", fontWeight: "bold", fontSize: 38, letterSpacing: "-0.5px" }}>FarmaCerca <span style={{ color: "#16a34a" }}>24h</span></div>
-        </div>
-        <div style={{ display: "flex", flexDirection: "row", gap: 8, width: "100%", boxSizing: "border-box", marginTop: 4 }}>
+        <img src="/logo.png" alt="Farmacerca 24h - A un mensaje de ti" style={{ height: "110px", width: "auto", maxWidth: "100%", display: "block", boxShadow: "none", filter: "none" }} />
+        <div style={{ display: "flex", flexDirection: "row", gap: 8, width: "100%", boxSizing: "border-box" }}>
           <button onClick={abrirCompartir} style={{ flex: 1, minWidth: 0, background: "#f0fdf4", color: "#16a34a", border: "2px solid #16a34a", padding: "11px 2px", borderRadius: 12, fontWeight: "bold", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", gap: 5, whiteSpace: "nowrap", boxSizing: "border-box", boxShadow: "none", outline: "none" }}>{compartido ? "✅ ¡Compartido!" : <><span style={estiloFlechaGris}>↗️</span> Compartir</>}</button>
           <button onClick={() => setMostrarDescargar(true)} style={{ flex: 1, minWidth: 0, background: "#f0fdf4", color: "#16a34a", border: "2px solid #16a34a", padding: "11px 2px", borderRadius: 12, fontWeight: "bold", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", gap: 5, whiteSpace: "nowrap", boxSizing: "border-box", boxShadow: "none", outline: "none" }}><span style={estiloFlechaGris}>⬇️</span> Descargar</button>
         </div>
