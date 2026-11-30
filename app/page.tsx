@@ -104,8 +104,6 @@ export default function Page() {
   const compartirWhatsApp = () => { window.open(`https://wa.me/?text=${encodeURIComponent(textoCompartir + window.location.href)}`, "_blank"); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
   const compartirCorreo = () => { window.open(`mailto:?subject=${encodeURIComponent("FarmaCerca 24h")}&body=${encodeURIComponent(textoCompartir + window.location.href)}`, "_blank"); setMostrarCompartir(false); };
   const copiarEnlace = async () => { await navigator.clipboard.writeText(window.location.href); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
-  const abrirGmail = () => { window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(EMAIL_CONTACTO)}&su=${encodeURIComponent("Duda FarmaCerca 24h")}&body=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda: ")}`, "_blank"); };
-  const abrirHotmail = () => { window.open(`https://outlook.live.com/mail/0/deeplink/compose?to=${encodeURIComponent(EMAIL_CONTACTO)}&subject=${encodeURIComponent("Duda FarmaCerca 24h")}&body=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda: ")}`, "_blank"); };
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&color=16a34a&data=${encodeURIComponent(urlActual || "https://farmacerca24h.es")}`;
   const rojoCiudad = errorCiudad && !localidad;
   const estiloCaja: React.CSSProperties = { background: "#fff", border: "1.5px solid #e5e7eb", borderRadius: 12, padding: "14px 6px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, cursor: "pointer", textAlign: "center" };
@@ -174,10 +172,8 @@ export default function Page() {
             <img src="/logo.png" alt="FarmaCerca 24h - A un mensaje de ti" style={{ width: "100%", height: "42px", objectFit: "contain", display: "block", mixBlendMode: "multiply", background: "transparent" }} />
             <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
               <button onClick={() => window.open(`https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda, ¿me ayudáis?")}`, "_blank")} style={{ flex: 1, background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "9px 4px", borderRadius: 8, fontWeight: "bold", fontSize: 12, whiteSpace: "nowrap" }}>💬 Chat de ayuda →</button>
-              <button onClick={abrirGmail} style={{ flex: 1, background: "#fff", color: "#0369a1", border: "1.5px solid #0369a1", padding: "9px 4px", borderRadius: 8, fontWeight: "bold", fontSize: 12, whiteSpace: "nowrap" }}>✉️ Gmail →</button>
-              <button onClick={abrirHotmail} style={{ flex: 1, background: "#fff", color: "#0072c6", border: "1.5px solid #0072c6", padding: "9px 4px", borderRadius: 8, fontWeight: "bold", fontSize: 12, whiteSpace: "nowrap" }}>✉️ Hotmail →</button>
+              <a href={`mailto:${EMAIL_CONTACTO}?subject=${encodeURIComponent("Duda FarmaCerca 24h")}&body=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda: ")}`} style={{ flex: 1, background: "#fff", color: "#0369a1", border: "1.5px solid #0369a1", padding: "9px 4px", borderRadius: 8, fontWeight: "bold", fontSize: 11, whiteSpace: "nowrap", textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 3, textAlign: "center" }}>✉️ {EMAIL_CONTACTO} →</a>
             </div>
-            <div onClick={abrirGmail} style={{ background: "#fff", border: "1px solid #16a34a", borderRadius: 8, padding: "7px 8px", marginTop: 6, display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, cursor: "pointer" }}><span style={{ color: "#0369a1", fontWeight: "bold", textDecoration: "underline" }}>✉️ {EMAIL_CONTACTO}</span><span style={{ color: "#16a34a", fontWeight: "bold" }}>Toca para escribir →</span></div>
           </div>
         </>
       )}
