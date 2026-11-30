@@ -167,15 +167,12 @@ export default function Page() {
             <button onClick={() => { if (!pedirCiudad()) return; buscarGuardia(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#dbeafe", border: "1.5px solid #0090ff", fontSize: 13, color: "#000" }}>🌙 Farmacias de guardia →<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>Solo guardias de hoy en Maps</span></button>
             <button onClick={() => { if (!pedirCiudad()) return; buscarCercanas(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#e6f7ee", border: "1.5px solid #16a34a", fontSize: 13, color: "#000" }}>Farmacias cercanas →<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>Cerca de ti en Maps</span></button>
           </div>
-          <div style={{ background: "#e6f7ee", border: "1.5px solid #16a34a", borderRadius: 10, padding: 8, marginTop: 8 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>
-                <img src="/logo.png" alt="FarmaCerca 24h" style={{ height: "38px", width: "auto", display: "block", flexShrink: 0, mixBlendMode: "multiply", background: "transparent" }} />
-                <span style={{ fontSize: 12, color: "#333", lineHeight: 1.3 }}>¿Dudas o ayuda?<br />Toca para escribirnos.</span>
-              </div>
-              <button onClick={() => window.open(`https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda, ¿me ayudáis?")}`, "_blank")} style={{ background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "6px 10px", borderRadius: 8, fontWeight: "bold", fontSize: 13, whiteSpace: "nowrap", flexShrink: 0 }}>💬 Chat →</button>
+          <div style={{ background: "#e6f7ee", border: "1.5px solid #16a34a", borderRadius: 10, padding: 8, marginTop: 8, overflow: "hidden" }}>
+            <img src="/logo.png" alt="FarmaCerca 24h - A un mensaje de ti" style={{ width: "100%", height: "58px", objectFit: "contain", display: "block", mixBlendMode: "multiply", background: "transparent" }} />
+            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+              <button onClick={() => window.open(`https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda, ¿me ayudáis?")}`, "_blank")} style={{ flex: 1, background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "10px 6px", borderRadius: 8, fontWeight: "bold", fontSize: 13, whiteSpace: "nowrap" }}>💬 Chat de ayuda →</button>
+              <div style={{ flex: 1, background: "#fff", border: "1px solid #16a34a", borderRadius: 8, padding: "8px 6px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, gap: 4, textAlign: "center" }}><span>✉️ contacto@farmacerca24h.es</span></div>
             </div>
-            <div style={{ background: "#fff", border: "1px solid #16a34a", borderRadius: 8, padding: 8, marginTop: 6, display: "flex", justifyContent: "space-between", fontSize: 13 }}><span>✉️ E-mail: contacto@farmacerca24h.es</span><span style={{ color: "#16a34a", fontWeight: "bold" }}>→</span></div>
           </div>
         </>
       )}
