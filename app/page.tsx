@@ -168,17 +168,13 @@ export default function Page() {
             <button onClick={() => { if (!pedirCiudad()) return; buscarGuardia(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#dbeafe", border: "1.5px solid #0090ff", fontSize: 13, color: "#000" }}>🌙 Farmacias de guardia →<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>Solo guardias de hoy en Maps</span></button>
             <button onClick={() => { if (!pedirCiudad()) return; buscarCercanas(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#e6f7ee", border: "1.5px solid #16a34a", fontSize: 13, color: "#000" }}>Farmacias cercanas →<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>Cerca de ti en Maps</span></button>
           </div>
-          <div style={{ background: "#e6f7ee", border: "1.5px solid #16a34a", borderRadius: 10, padding: "10px 8px 8px", marginTop: 8, overflow: "hidden", boxShadow: "none" }}>
-            <div style={{ textAlign: "left", padding: "4px 0 8px 4px" }}>
+          <div style={{ background: "#e6f7ee", border: "1.5px solid #16a34a", borderRadius: 10, padding: "8px 8px 8px", marginTop: 8, overflow: "hidden", boxShadow: "none" }}>
+            <div style={{ textAlign: "left", padding: "2px 0 6px 4px" }}>
               <div style={{ color: "#16a34a", fontWeight: "bold", fontSize: 20, lineHeight: 1.1, textAlign: "left" }}>FarmaCerca 24h</div>
               <div style={{ color: "#16a34a", fontSize: 13, fontWeight: "bold", marginTop: 2, textAlign: "left" }}>A un mensaje de ti</div>
             </div>
-            <div style={{ display: "flex", gap: 6, justifyContent: "space-between", alignItems: "stretch" }}>
-              <button onClick={() => window.open(`https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda, ¿me ayudáis?")}`, "_blank")} style={{ flex: "0 0 42%", minWidth: 0, background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "10px 4px", borderRadius: 8, fontWeight: "bold", fontSize: 12, whiteSpace: "nowrap", boxShadow: "none", textAlign: "center", boxSizing: "border-box" }}>💬 Chat de ayuda →</button>
-              <a href={`mailto:${EMAIL_CONTACTO}?subject=${encodeURIComponent("Duda FarmaCerca 24h")}&body=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda: ")}`} style={{ flex: "1 1 58%", minWidth: 0, background: "#fff", color: "#0369a1", border: "1.5px solid #0369a1", padding: "8px 6px", borderRadius: 8, fontWeight: "bold", fontSize: 11, textDecoration: "none", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, boxSizing: "border-box", boxShadow: "none", overflow: "hidden" }}>
-                <span style={{ fontSize: 11, lineHeight: 1.2 }}>✉️ E-mail</span>
-                <span style={{ fontSize: 10, lineHeight: 1.2, wordBreak: "break-all", overflowWrap: "break-word", textAlign: "center", maxWidth: "100%" }}>{EMAIL_CONTACTO}</span>
-              </a>
+            <div style={{ display: "flex", justifyContent: "flex-start" }}>
+              <button onClick={() => window.open(`https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda, ¿me ayudáis?")}`, "_blank")} style={{ background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "7px 12px", borderRadius: 8, fontWeight: "bold", fontSize: 12, whiteSpace: "nowrap", boxShadow: "none", textAlign: "center", boxSizing: "border-box", width: "auto" }}>💬 Chat de ayuda →</button>
             </div>
           </div>
         </>
