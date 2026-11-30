@@ -20,6 +20,7 @@ function getFechaGuardiaActivaMadrid(): string {
   return fecha;
 }
 const TELEFONO_PRUEBA = "34634467345";
+const EMAIL_CONTACTO = "contacto@farmacerca24h.es";
 const FESTIVOS_LOCALES: { [key: string]: string[] } = { "Málaga": ["19/8", "8/9"], "Coín": ["4/5", "1/6"], "Guaro": ["18/5", "31/8"], "Alhaurín de la Torre": ["20/1", "24/6"], "Alhaurín el Grande": ["29/5", "1/6"], "Comares": ["12/1", "25/5"], "Antequera": ["21/8", "8/9"], "Villanueva de Algaidas": ["15/5", "8/9"], "Campillos": ["10/7", "17/8"], "Jimera de Líbar": ["7/8", "10/8"], "Ronda": ["24/1", "3/9"], "Yunquera": ["4/6", "7/10"], "Montecorto": ["16/7", "16/10"], "Pujerra": ["13/6", "3/11"], "Faraján": ["10/8", "9/12"], "Júzcar": ["19/3", "6/4"], "Benadalid": ["27/4", "7/10"], "Carratraca": ["17/8", "7/9"], "Marbella": ["11/6", "19/10"], "Torremolinos": ["16/7", "29/9"], "Benalmádena": ["24/6", "16/7"], "Benalmádena Costa": ["24/6", "16/7"], "Arroyo de la Miel": ["24/6", "16/7"], "Fuengirola": ["16/7", "7/10"], "Mijas": ["8/9", "15/10"], "Mijas Costa": ["8/9", "15/10"], "Las Lagunas": ["8/9", "15/10"], "Vélez-Málaga": ["24/6", "29/9"], "Torre del Mar": ["24/6", "29/9"], "Caleta de Vélez": ["24/6", "29/9"], "Almayate": ["24/6", "29/9"], "Benajarafe": ["24/6", "29/9"], "Torre de Benagalbón": ["24/6", "29/9"], "Almáchar": ["4/5", "27/7"], "Torrox": ["5/8", "2/10"], "Nerja": ["15/5", "24/6"], "Rincón de la Victoria": ["2/2", "16/7"], "Cuevas del Becerro": ["7/1", "31/8"], "Pizarra": ["15/5", "19/8"], "Campanillas": ["19/8", "8/9"], "Álora": ["7/8", "8/9"], "Estepona": ["15/5", "16/7"], "San Pedro Alcántara": ["11/6", "19/10"], "Benahavís": ["17/8", "7/10"], "El Burgo": ["6/4", "28/8"] };
 const FESTIVOS_GENERALES = ["1/1", "6/1", "28/2", "2/4", "3/4", "1/5", "15/8", "12/10", "2/11", "7/12", "8/12", "25/12"];
 export default function Page() {
@@ -103,6 +104,8 @@ export default function Page() {
   const compartirWhatsApp = () => { window.open(`https://wa.me/?text=${encodeURIComponent(textoCompartir + window.location.href)}`, "_blank"); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
   const compartirCorreo = () => { window.open(`mailto:?subject=${encodeURIComponent("FarmaCerca 24h")}&body=${encodeURIComponent(textoCompartir + window.location.href)}`, "_blank"); setMostrarCompartir(false); };
   const copiarEnlace = async () => { await navigator.clipboard.writeText(window.location.href); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
+  const abrirGmail = () => { window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(EMAIL_CONTACTO)}&su=${encodeURIComponent("Duda FarmaCerca 24h")}&body=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda: ")}`, "_blank"); };
+  const abrirHotmail = () => { window.open(`https://outlook.live.com/mail/0/deeplink/compose?to=${encodeURIComponent(EMAIL_CONTACTO)}&subject=${encodeURIComponent("Duda FarmaCerca 24h")}&body=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda: ")}`, "_blank"); };
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&color=16a34a&data=${encodeURIComponent(urlActual || "https://farmacerca24h.es")}`;
   const rojoCiudad = errorCiudad && !localidad;
   const estiloCaja: React.CSSProperties = { background: "#fff", border: "1.5px solid #e5e7eb", borderRadius: 12, padding: "14px 6px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, cursor: "pointer", textAlign: "center" };
@@ -167,12 +170,14 @@ export default function Page() {
             <button onClick={() => { if (!pedirCiudad()) return; buscarGuardia(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#dbeafe", border: "1.5px solid #0090ff", fontSize: 13, color: "#000" }}>🌙 Farmacias de guardia →<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>Solo guardias de hoy en Maps</span></button>
             <button onClick={() => { if (!pedirCiudad()) return; buscarCercanas(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#e6f7ee", border: "1.5px solid #16a34a", fontSize: 13, color: "#000" }}>Farmacias cercanas →<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>Cerca de ti en Maps</span></button>
           </div>
-          <div style={{ background: "#e6f7ee", border: "1.5px solid #16a34a", borderRadius: 10, padding: 8, marginTop: 8, overflow: "hidden" }}>
-            <img src="/logo.png" alt="FarmaCerca 24h - A un mensaje de ti" style={{ width: "100%", height: "58px", objectFit: "contain", display: "block", mixBlendMode: "multiply", background: "transparent" }} />
-            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-              <button onClick={() => window.open(`https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda, ¿me ayudáis?")}`, "_blank")} style={{ flex: 1, background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "10px 6px", borderRadius: 8, fontWeight: "bold", fontSize: 13, whiteSpace: "nowrap" }}>💬 Chat de ayuda →</button>
-              <div style={{ flex: 1, background: "#fff", border: "1px solid #16a34a", borderRadius: 8, padding: "8px 6px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, gap: 4, textAlign: "center" }}><span>✉️ contacto@farmacerca24h.es</span></div>
+          <div style={{ background: "#e6f7ee", border: "1.5px solid #16a34a", borderRadius: 10, padding: "6px 8px 8px", marginTop: 8, overflow: "hidden" }}>
+            <img src="/logo.png" alt="FarmaCerca 24h - A un mensaje de ti" style={{ width: "100%", height: "42px", objectFit: "contain", display: "block", mixBlendMode: "multiply", background: "transparent" }} />
+            <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+              <button onClick={() => window.open(`https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda, ¿me ayudáis?")}`, "_blank")} style={{ flex: 1, background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "9px 4px", borderRadius: 8, fontWeight: "bold", fontSize: 12, whiteSpace: "nowrap" }}>💬 Chat de ayuda →</button>
+              <button onClick={abrirGmail} style={{ flex: 1, background: "#fff", color: "#0369a1", border: "1.5px solid #0369a1", padding: "9px 4px", borderRadius: 8, fontWeight: "bold", fontSize: 12, whiteSpace: "nowrap" }}>✉️ Gmail →</button>
+              <button onClick={abrirHotmail} style={{ flex: 1, background: "#fff", color: "#0072c6", border: "1.5px solid #0072c6", padding: "9px 4px", borderRadius: 8, fontWeight: "bold", fontSize: 12, whiteSpace: "nowrap" }}>✉️ Hotmail →</button>
             </div>
+            <div onClick={abrirGmail} style={{ background: "#fff", border: "1px solid #16a34a", borderRadius: 8, padding: "7px 8px", marginTop: 6, display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, cursor: "pointer" }}><span style={{ color: "#0369a1", fontWeight: "bold", textDecoration: "underline" }}>✉️ {EMAIL_CONTACTO}</span><span style={{ color: "#16a34a", fontWeight: "bold" }}>Toca para escribir →</span></div>
           </div>
         </>
       )}
