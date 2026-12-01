@@ -171,7 +171,7 @@ export default function Page() {
           <div style={{ color: "#000000", fontWeight: "bold", fontSize: 18, lineHeight: 1.1, textAlign: "left", margin: "12px 0 4px", paddingLeft: 4 }}>Contacto Farmacerca24h:</div>
           <div style={{ background: "#f0fdf4", border: "1.5px solid #22c55e", borderRadius: 10, padding: 8, marginTop: 0, overflow: "hidden", boxShadow: "none", display: "flex", flexDirection: "column", gap: 8 }}>
             <button onClick={() => window.open(`https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda, ¿me ayudáis?")}`, "_blank")} style={{ width: "100%", background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "12px 4px", borderRadius: 8, fontWeight: "bold", fontSize: 14, whiteSpace: "nowrap", boxShadow: "none", textAlign: "center", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}><span style={{ fontSize: 14 }}>💬</span> Chat de ayuda</button>
-            <a href={`mailto:${EMAIL_CONTACTO}?subject=${encodeURIComponent("Duda FarmaCerca 24h")}&body=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda: ")}`} style={{ width: "100%", background: "#fff", color: "#0369a1", border: "1.5px solid #0369a1", padding: "12px 6px", borderRadius: 8, fontWeight: "bold", fontSize: 14, textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box", boxShadow: "none", wordBreak: "break-all", overflowWrap: "anywhere", lineHeight: 1.3, textAlign: "center", whiteSpace: "normal" }}><span style={{ display: "inline-flex", alignItems: "center", flexShrink: 0, background: "#0b3d91", borderRadius: 3, padding: 2 }}><svg width="14" height="14" viewBox="0 0 24 24" fill="#0b3d91" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" fill="#0b3d91"/><path d="m22 7-10 6L2 7" fill="none" stroke="#ffffff" strokeWidth="2"/></svg></span><span style={{ wordBreak: "break-all", overflowWrap: "anywhere" }}>{EMAIL_CONTACTO}</span></a>
+            <a href={`mailto:${EMAIL_CONTACTO}?subject=${encodeURIComponent("Duda FarmaCerca 24h")}&body=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda: ")}`} style={{ width: "100%", background: "#fff", color: "#0369a1", border: "1.5px solid #0369a1", padding: "12px 6px", borderRadius: 8, fontWeight: "bold", fontSize: 14, textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box", boxShadow: "none", wordBreak: "break-all", overflowWrap: "anywhere", lineHeight: 1.3, textAlign: "center", whiteSpace: "normal" }}><span style={{ display: "inline-flex", alignItems: "center", flexShrink: 0 }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0369a1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" fill="none"/><path d="m22 7-10 6L2 7" fill="none"/></svg></span><span style={{ wordBreak: "break-all", overflowWrap: "anywhere" }}>{EMAIL_CONTACTO}</span></a>
           </div>
         </>
       )}
@@ -197,9 +197,6 @@ export default function Page() {
               <div onClick={compartirWhatsApp} style={{ ...estiloCaja, background: "#dcfce7", borderColor: "#25D366" }}><span style={{ fontSize: 28 }}>💬</span><b style={{ fontSize: 12, color: "#075e54" }}>WhatsApp</b><span style={{ fontSize: 11, color: "#666" }}>Mandar</span></div>
               <div onClick={compartirProximidad} style={{ ...estiloCaja, background: "#fffbeb", borderColor: "#fde68a" }}><span style={{ fontSize: 28 }}>📡</span><b style={{ fontSize: 12, color: "#92400e" }}>En proximidad</b><span style={{ fontSize: 11, color: "#666" }}>Bluetooth y Wi-Fi</span></div>
               <div onClick={copiarEnlace} style={{ ...estiloCaja, background: "#f3f4f6", borderColor: "#9ca3af" }}><span style={{ fontSize: 28 }}>🔗</span><b style={{ fontSize: 12, color: "#374151" }}>Copiar enlace</b><span style={{ fontSize: 11, color: "#666" }}>Para pegar</span></div>
-              <div onClick={compartirCorreo} style={{ ...estiloCaja, background: "#fee2e2", borderColor: "#ea4335" }}><span style={{ fontSize: 28 }}>✉️</span><b style={{ fontSize: 12, color: "#991b1b" }}>Correo</b><span style={{ fontSize: 11, color: "#666" }}>Gmail / Outlook</span></div>
-              <div onClick={() => { window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`, "_blank"); setMostrarCompartir(false); }} style={{ ...estiloCaja, background: "#dbeafe", borderColor: "#1877F2" }}><span style={{ fontSize: 28 }}>📘</span><b style={{ fontSize: 12, color: "#1e40af" }}>Facebook</b><span style={{ fontSize: 11, color: "#666" }}>Publicar</span></div>
-              <div onClick={() => { window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(textoCompartir)}&url=${encodeURIComponent(window.location.href)}`, "_blank"); setMostrarCompartir(false); }} style={{ ...estiloCaja, background: "#f3f4f6", borderColor: "#000" }}><span style={{ fontSize: 28 }}>✖️</span><b style={{ fontSize: 12, color: "#000" }}>X / Twitter</b><span style={{ fontSize: 11, color: "#666" }}>Publicar</span></div>
             </div>
             <p style={{ fontSize: 12, color: "#666", textAlign: "center", margin: "14px 0 0" }}>Para En proximidad, ten Bluetooth y Wi-Fi activados en los dos móviles.</p>
           </div>
@@ -207,27 +204,18 @@ export default function Page() {
       )}
       {mostrarDescargar && (
         <div onClick={() => setMostrarDescargar(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 210, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", width: "100%", maxWidth: 480, borderRadius: "20px 20px 0 0", padding: "16px 14px 22px", boxSizing: "border-box", maxHeight: "90vh", overflowY: "auto", boxShadow: "none" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><b style={{ fontSize: 17 }}>⬇️ Descargar acceso directo</b><button onClick={() => setMostrarDescargar(false)} style={{ border: "none", background: "#eee", borderRadius: "50%", width: 30, height: 30, fontSize: 16, boxShadow: "none" }}>✕</button></div>
-            <p style={{ fontSize: 13, color: "#666", margin: "6px 0 12px", textAlign: "center" }}>Escanea este QR con otro móvil para abrir FarmaCerca 24h</p>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-              <img src={qrUrl} alt="Código QR FarmaCerca 24h" style={{ width: 220, height: 220, border: "2px solid #16a34a", borderRadius: 12, display: "block", boxShadow: "none" }} />
-              <b style={{ fontSize: 14, color: "#16a34a" }}>FarmaCerca 24h - A un mensaje de ti</b>
-              <p style={{ fontSize: 12, color: "#666", margin: 0, textAlign: "center", wordBreak: "break-all" }}>{urlActual}</p>
-            </div>
-            <div style={{ background: "#f0fdf4", border: "1.5px solid #16a34a", borderRadius: 12, padding: 10, marginTop: 14 }}>
-              <b style={{ fontSize: 14 }}>📱 En Android (Chrome):</b>
-              <p style={{ fontSize: 13, margin: "6px 0 0", lineHeight: 1.5 }}>1. Toca los 3 puntitos arriba a la derecha<br />2. Toca <b>Añadir a pantalla de inicio</b> o <b>Instalar aplicación</b><br />3. Toca <b>Añadir</b>. Ya tienes el icono en tu móvil.</p>
-            </div>
-            <div style={{ background: "#e0f2fe", border: "1.5px solid #0090ff", borderRadius: 12, padding: 10, marginTop: 8 }}>
-              <b style={{ fontSize: 14 }}>🍎 En iPhone (Safari):</b>
-              <p style={{ fontSize: 13, margin: "6px 0 0", lineHeight: 1.5 }}>1. Toca el cuadradito con la flecha hacia arriba (abajo)<br />2. Baja y toca <b>Añadir a pantalla de inicio</b><br />3. Toca <b>Añadir</b>. Ya tienes el icono en tu móvil.</p>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", width: "100%", maxWidth: 480, borderRadius: "20px 20px 0 0", padding: "16px 14px 18px", boxSizing: "border-box", boxShadow: "none" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><b style={{ fontSize: 17 }}>Acceso directo</b><button onClick={() => setMostrarDescargar(false)} style={{ border: "none", background: "#eee", borderRadius: "50%", width: 30, height: 30, fontSize: 16, boxShadow: "none" }}>✕</button></div>
+            <p style={{ fontSize: 13, color: "#666", margin: "6px 0 12px", textAlign: "center" }}>Escanea o comparte el QR</p>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+              <img src={qrUrl} alt="Código QR FarmaCerca 24h" style={{ width: 200, height: 200, border: "2px solid #16a34a", borderRadius: 12, display: "block", boxShadow: "none" }} />
+              <b style={{ fontSize: 14, color: "#16a34a" }}>FarmaCerca 24h</b>
             </div>
             <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-              <button onClick={copiarEnlace} style={{ flex: 1, background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "10px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 13, boxShadow: "none" }}>🔗 Copiar enlace</button>
-              <button onClick={compartirWhatsApp} style={{ flex: 1, background: "#25D366", color: "#fff", border: "none", padding: "10px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 13, boxShadow: "none" }}>💬 Mandar por WhatsApp</button>
+              <button onClick={compartirWhatsApp} style={{ flex: 1, background: "#16a34a", color: "#fff", border: "none", padding: "11px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 14, boxShadow: "none" }}>Compartir</button>
+              <button onClick={copiarEnlace} style={{ flex: 1, background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "11px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 14, boxShadow: "none" }}>Copiar enlace</button>
             </div>
-            <p style={{ fontSize: 11, color: "#999", textAlign: "center", margin: "10px 0 0" }}>No ocupa espacio, no es de Play Store. Es un acceso directo a tu web.</p>
+            <p style={{ fontSize: 12, color: "#666", textAlign: "center", margin: "10px 0 0", lineHeight: 1.5 }}>Android: ⋮ &gt; Añadir a pantalla de inicio<br />iPhone: Compartir &gt; Añadir a pantalla de inicio</p>
           </div>
         </div>
       )}
