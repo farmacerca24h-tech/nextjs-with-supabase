@@ -46,6 +46,7 @@ export default function Page() {
   const [mostrarCompartir, setMostrarCompartir] = useState(false);
   const [mostrarDescargar, setMostrarDescargar] = useState(false);
   const [urlActual, setUrlActual] = useState("");
+  const [qrCopiado, setQrCopiado] = useState(false);
   useEffect(() => { try { setUrlActual(window.location.href); } catch (e) {} }, []);
   useEffect(() => { try { const guardados = localStorage.getItem("farmacerca_productos"); if (guardados) setProductos(JSON.parse(guardados)); } catch (e) {} }, []);
   useEffect(() => { try { localStorage.setItem("farmacerca_productos", JSON.stringify(productos)); } catch (e) {} }, [productos]);
@@ -105,6 +106,26 @@ export default function Page() {
   const compartirCorreo = () => { window.open(`mailto:?subject=${encodeURIComponent("FarmaCerca 24h")}&body=${encodeURIComponent(textoCompartir + window.location.href)}`, "_blank"); setMostrarCompartir(false); };
   const copiarEnlace = async () => { await navigator.clipboard.writeText(window.location.href); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&color=16a34a&data=${encodeURIComponent(urlActual || "https://farmacerca24h.es")}`;
+  const copiarImagenQR = async () => {
+    try {
+      const res = await fetch(qrUrl);
+      const blob = await res.blob();
+      const pngBlob = blob.type === "image/png" ? blob : new Blob([blob], { type: "image/png" });
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+      setQrCopiado(true); setTimeout(() => setQrCopiado(false), 3000);
+    } catch (e) {
+      try { await navigator.clipboard.writeText(window.location.href); setQrCopiado(true); setTimeout(() => setQrCopiado(false), 3000); alert("Tu móvil no deja copiar la imagen, te he copiado el enlace. Usa Compartir QR que sí manda la imagen."); } catch (err) { alert("Tu móvil no deja copiar la imagen. Usa Compartir QR."); }
+    }
+  };
+  const compartirImagenQR = async () => {
+    try {
+      const res = await fetch(qrUrl);
+      const blob = await res.blob();
+      const file = new File([blob], "farmacerca24h-qr.png", { type: "image/png" });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ title: "FarmaCerca 24h", text: textoCompartir, files: [file] }); setMostrarDescargar(false); return; }
+      throw new Error("no-share");
+    } catch (e) { compartirWhatsApp(); setMostrarDescargar(false); }
+  };
   const rojoCiudad = errorCiudad && !localidad;
   const estiloCaja: React.CSSProperties = { background: "#fff", border: "1.5px solid #e5e7eb", borderRadius: 12, padding: "14px 6px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, cursor: "pointer", textAlign: "center", boxShadow: "none" };
   const estiloLeyenda: React.CSSProperties = { display: "flex", alignItems: "center", gap: 1, whiteSpace: "nowrap", fontSize: 10, lineHeight: 1, letterSpacing: "-0.2px" };
@@ -210,11 +231,13 @@ export default function Page() {
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
               <img src={qrUrl} alt="Código QR FarmaCerca 24h" style={{ width: 200, height: 200, border: "2px solid #16a34a", borderRadius: 12, display: "block", boxShadow: "none" }} />
               <b style={{ fontSize: 14, color: "#16a34a" }}>FarmaCerca 24h</b>
+              {qrCopiado && <span style={{ fontSize: 12, color: "#16a34a", fontWeight: "bold" }}>✅ Imagen copiada, ya puedes pegarla</span>}
             </div>
             <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-              <button onClick={compartirWhatsApp} style={{ flex: 1, background: "#16a34a", color: "#fff", border: "none", padding: "11px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 14, boxShadow: "none" }}>Compartir</button>
-              <button onClick={copiarEnlace} style={{ flex: 1, background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "11px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 14, boxShadow: "none" }}>Copiar enlace</button>
+              <button onClick={compartirImagenQR} style={{ flex: 1, background: "#16a34a", color: "#fff", border: "none", padding: "11px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 14, boxShadow: "none" }}>Compartir QR</button>
+              <button onClick={copiarImagenQR} style={{ flex: 1, background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "11px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 14, boxShadow: "none" }}>{qrCopiado ? "✅ Copiada" : "Copiar imagen"}</button>
             </div>
+            <button onClick={copiarEnlace} style={{ width: "100%", background: "none", border: "none", color: "#666", fontSize: 12, marginTop: 8, textDecoration: "underline" }}>Copiar solo el enlace</button>
             <p style={{ fontSize: 12, color: "#666", textAlign: "center", margin: "10px 0 0", lineHeight: 1.5 }}>Android: ⋮ &gt; Añadir a pantalla de inicio<br />iPhone: Compartir &gt; Añadir a pantalla de inicio</p>
           </div>
         </div>
