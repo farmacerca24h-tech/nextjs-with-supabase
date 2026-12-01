@@ -82,6 +82,7 @@ export default function Page() {
   const listaActiva = modoSoloGuardia ? guardiasLista : farmaciasLista;
   const localidades = Array.from(new Set([...farmaciasLista.map((f) => f[1]), ...guardiasLista.map((g) => g[1])])).sort();
   const horario = [diurno ? "Diurno" : "", guardia ? "De guardia" : "", festivo ? "Festivo" : ""].filter(Boolean).join(", ") || "Diurno";
+  const textoHorarioDisponibles = festivo ? "Horario festivo" : (guardia && !diurno) ? "Horario de guardia" : "Horario diurno";
   const filtradas = listaActiva.filter((f) => !localidad || f[1] === localidad);
   const tres = filtradas;
   const normalizar = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ");
@@ -101,13 +102,14 @@ export default function Page() {
   const textoCompartir = "Mira FarmaCerca 24h, a un mensaje de ti. Consulta si tu farmacia tiene tu producto en stock y guarda el acceso directo en tu móvil: ";
   const abrirCompartir = () => { setMostrarCompartir(true); };
   const cerrarCompartir = () => { setMostrarCompartir(false); };
-  const compartirWhatsApp = () => { window.open(`https://wa.me/?text=${encodeURIComponent(textoCompartir + window.location.href)}`, "_blank"); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
-  const compartirFacebook = () => { window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`, "_blank"); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
-  const compartirInstagram = async () => { try { await navigator.clipboard.writeText(textoCompartir + window.location.href); } catch (e) {} window.open("https://www.instagram.com/", "_blank"); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
-  const compartirTikTok = async () => { try { await navigator.clipboard.writeText(textoCompartir + window.location.href); } catch (e) {} window.open("https://www.tiktok.com/", "_blank"); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
-  const compartirTelegram = () => { window.open(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(textoCompartir)}`, "_blank"); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
-  const compartirCorreo = () => { window.open(`mailto:?subject=${encodeURIComponent("FarmaCerca 24h")}&body=${encodeURIComponent(textoCompartir + window.location.href)}`, "_blank"); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
-  const copiarEnlace = async () => { await navigator.clipboard.writeText(window.location.href); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
+  const volverAlInicio = () => { setMostrarCompartir(false); setMostrarDescargar(false); setVista("cliente"); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { window.scrollTo(0, 0); } };
+  const compartirWhatsApp = () => { window.open(`https://wa.me/?text=${encodeURIComponent(textoCompartir + window.location.href)}`, "_blank"); setCompartido(true); setTimeout(() => setCompartido(false), 3000); };
+  const compartirFacebook = () => { window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`, "_blank"); setCompartido(true); setTimeout(() => setCompartido(false), 3000); };
+  const compartirInstagram = async () => { try { await navigator.clipboard.writeText(textoCompartir + window.location.href); } catch (e) {} window.open("https://www.instagram.com/", "_blank"); setCompartido(true); setTimeout(() => setCompartido(false), 3000); };
+  const compartirTikTok = async () => { try { await navigator.clipboard.writeText(textoCompartir + window.location.href); } catch (e) {} window.open("https://www.tiktok.com/", "_blank"); setCompartido(true); setTimeout(() => setCompartido(false), 3000); };
+  const compartirTelegram = () => { window.open(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(textoCompartir)}`, "_blank"); setCompartido(true); setTimeout(() => setCompartido(false), 3000); };
+  const compartirCorreo = () => { window.open(`mailto:?subject=${encodeURIComponent("FarmaCerca 24h")}&body=${encodeURIComponent(textoCompartir + window.location.href)}`, "_blank"); setCompartido(true); setTimeout(() => setCompartido(false), 3000); };
+  const copiarEnlace = async () => { await navigator.clipboard.writeText(window.location.href); setCompartido(true); setTimeout(() => setCompartido(false), 3000); };
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&color=16a34a&data=${encodeURIComponent(urlActual || "https://farmacerca24h.es")}`;
   const compartirImagenQR = async () => {
     try {
@@ -138,14 +140,14 @@ export default function Page() {
   const estiloLeyenda: React.CSSProperties = { display: "flex", alignItems: "center", gap: 1, whiteSpace: "nowrap", fontSize: 10, lineHeight: 1, letterSpacing: "-0.2px" };
   const estiloFlechaListo: React.CSSProperties = { background: "#16a34a", color: "#ffffff", border: "1.5px solid #16a34a", borderRadius: 4, padding: "1px 4px", fontSize: 14, lineHeight: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 20, minHeight: 20, width: 20, height: 20, fontWeight: "bold", boxShadow: "none", boxSizing: "border-box" };
   return (
-    <main style={{ maxWidth: 480, width: "100%", margin: "0 auto", padding: 12, fontFamily: "sans-serif", background: "#fff", boxSizing: "border-box", overflowX: "hidden", paddingBottom: 80 }}>
+    <main style={{ maxWidth: 480, width: "100%", margin: "0 auto", padding: 12, fontFamily: "sans-serif", background: "#fff", boxSizing: "border-box", overflowX: "hidden", paddingBottom: 90 }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: "100%", boxSizing: "border-box", padding: "6px 0 10px" }}>
         <img src="/logo.png" alt="Farmacerca 24h" style={{ height: "110px", width: "auto", maxWidth: "100%", display: "block", boxShadow: "none", filter: "none" }} />
         <div style={{ display: "flex", flexDirection: "row", gap: 8, width: "100%", boxSizing: "border-box", justifyContent: "center" }}>
           <button onClick={abrirCompartir} style={{ flex: "0 0 46%", minWidth: 0, maxWidth: 200, background: "#f0fdf4", color: "#16a34a", border: "2px solid #16a34a", padding: "9px 2px", borderRadius: 12, fontWeight: "bold", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap", boxSizing: "border-box", boxShadow: "none", outline: "none" }}>{compartido ? "✅ ¡Compartido!" : <><span style={estiloFlechaListo}>↗</span> Compartir</>}</button>
           <button onClick={() => setMostrarDescargar(true)} style={{ flex: "0 0 46%", minWidth: 0, maxWidth: 200, background: "#f0fdf4", color: "#16a34a", border: "2px solid #16a34a", padding: "9px 2px", borderRadius: 12, fontWeight: "bold", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap", boxSizing: "border-box", boxShadow: "none", outline: "none" }}><span style={estiloFlechaListo}>↓</span> Descargar</button>
         </div>
-        {compartido && <p style={{ fontSize: 12, color: "#16a34a", fontWeight: "bold", margin: 0, textAlign: "center" }}>Elige y mándalo. Si es Instagram o TikTok, ya tienes el enlace copiado para pegar.</p>}
+        {compartido && <p style={{ fontSize: 12, color: "#16a34a", fontWeight: "bold", margin: 0, textAlign: "center" }}>¡Compartido! Cuando vuelvas toca abajo en Volver al inicio.</p>}
       </div>
       <div style={{ display: "flex", gap: 8, margin: "4px 0 12px" }}>
         <button onClick={() => setVista("cliente")} style={{ flex: 1, padding: 10, borderRadius: 10, background: vista === "cliente" ? "#16a34a" : "#eee", color: vista === "cliente" ? "#fff" : "#000", border: "none", fontWeight: "bold", boxShadow: "none" }}>👤 Soy CLIENTE</button>
@@ -182,7 +184,7 @@ export default function Page() {
           {terminado && <p style={{ background: "#dcfce7", border: "1.5px solid #16a34a", padding: 10, borderRadius: 10, fontSize: 14, fontWeight: "bold", textAlign: "center", margin: "8px 0 0" }}>Listo. Ya puedes tocar Consultar en la farmacia que quieras.</p>}
           {localidad && (
             <>
-              <h3 style={{ color: "#16a34a", fontSize: 22, margin: "12px 0 4px", fontWeight: "bold", fontFamily: "sans-serif", letterSpacing: 0, display: "flex", alignItems: "center", gap: 8 }}><span style={{ width: 15, height: 15, minWidth: 15, border: "1.5px solid #16a34a", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, boxSizing: "border-box" }}><span style={{ width: 7, height: 7, background: "#16a34a", borderRadius: "50%", display: "block" }}></span></span>Disponibles ahora</h3>
+              <h3 style={{ color: "#16a34a", fontSize: 22, margin: "12px 0 4px", fontWeight: "bold", fontFamily: "sans-serif", letterSpacing: 0, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><span style={{ width: 15, height: 15, minWidth: 15, border: "1.5px solid #16a34a", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, boxSizing: "border-box" }}><span style={{ width: 7, height: 7, background: "#16a34a", borderRadius: "50%", display: "block" }}></span></span>Disponibles ahora - <span style={{ color: "#000", fontWeight: "bold" }}>{textoHorarioDisponibles}</span></h3>
               <div style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: 2, fontWeight: "bold", margin: "0 0 8px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: 8, padding: "8px 4px", lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden", boxSizing: "border-box", width: "100%" }}>
                 <span style={estiloLeyenda}><span style={{ color: "#16a34a", fontSize: 11 }}>✓</span> En stock</span>
                 <span style={estiloLeyenda}><span style={{ color: "#dc2626", fontSize: 11 }}>✗</span> Sin stock</span>
@@ -216,21 +218,27 @@ export default function Page() {
         <p style={{ fontSize: 12 }}>Farmacerca 24 h solo informa de disponibilidad.<br />La venta y dispensación la realiza la farmacia autorizada.</p>
         <p style={{ fontSize: 11, color: "#666" }}>{farmaciasLista.length} farmacias • {localidades.length} ciudades y pedanías</p>
       </footer>
+      <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "#fff", borderTop: "1.5px solid #16a34a", padding: "8px 12px", display: "flex", gap: 8, zIndex: 150, boxSizing: "border-box" }}>
+        <button onClick={volverAlInicio} style={{ flex: 1, background: "#16a34a", color: "#fff", border: "none", padding: "11px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 15, boxShadow: "none" }}>← Volver al inicio</button>
+        <button onClick={() => { try { window.history.back(); } catch (e) { volverAlInicio(); } }} style={{ flex: 1, background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "11px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 15, boxShadow: "none" }}>← Atrás</button>
+      </div>
       {mostrarCompartir && (
         <div onClick={cerrarCompartir} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 200, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", width: "100%", maxWidth: 480, borderRadius: "20px 20px 0 0", padding: "16px 14px 22px", boxSizing: "border-box", boxShadow: "none", maxHeight: "85vh", overflowY: "auto" }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", width: "100%", maxWidth: 480, borderRadius: "20px 20px 0 0", padding: "16px 14px 22px", boxSizing: "border-box", boxShadow: "none", maxHeight: "90vh", overflowY: "auto" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><b style={{ fontSize: 17 }}>Compartir FarmaCerca 24h</b><button onClick={cerrarCompartir} style={{ border: "none", background: "#eee", borderRadius: "50%", width: 30, height: 30, fontSize: 16, boxShadow: "none" }}>✕</button></div>
             <p style={{ fontSize: 13, color: "#666", margin: "6px 0 12px" }}>Elige dónde quieres mandarlo:</p>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
               <div onClick={compartirWhatsApp} style={{ ...estiloCaja, background: "#dcfce7", borderColor: "#25D366" }}><span style={{ fontSize: 28 }}>💬</span><b style={{ fontSize: 13, color: "#075e54" }}>WhatsApp</b><span style={{ fontSize: 11, color: "#666" }}>Mandar directo</span></div>
               <div onClick={compartirFacebook} style={{ ...estiloCaja, background: "#dbeafe", borderColor: "#1877F2" }}><span style={{ fontSize: 28, color: "#1877F2", fontWeight: "bold" }}>f</span><b style={{ fontSize: 13, color: "#1877F2" }}>Facebook</b><span style={{ fontSize: 11, color: "#666" }}>Publicar / mandar</span></div>
               <div onClick={compartirInstagram} style={{ ...estiloCaja, background: "#fce7f3", borderColor: "#E1306C" }}><span style={{ fontSize: 28 }}>📷</span><b style={{ fontSize: 13, color: "#E1306C" }}>Instagram</b><span style={{ fontSize: 11, color: "#666" }}>Copia y pega</span></div>
-              <div onClick={compartirTikTok} style={{ ...estiloCaja, background: "#f3f4f6", borderColor: "#000000" }}><span style={{ fontSize: 28 }}>🎵</span><b style={{ fontSize: 13, color: "#000000" }}>TikTok</b><span style={{ fontSize: 11, color: "#666" }}>Copia y pega</span></div>
+              <div onClick={compartirTikTok} style={{ ...estiloCaja, background: "#fefce8", borderColor: "#eab308" }}><span style={{ fontSize: 28 }}>🎵</span><b style={{ fontSize: 13, color: "#000" }}>TikTok</b><span style={{ fontSize: 11, color: "#666" }}>Copia y pega</span></div>
               <div onClick={compartirTelegram} style={{ ...estiloCaja, background: "#e0f2fe", borderColor: "#229ED9" }}><span style={{ fontSize: 28 }}>✈️</span><b style={{ fontSize: 13, color: "#229ED9" }}>Telegram</b><span style={{ fontSize: 11, color: "#666" }}>Mandar directo</span></div>
-              <div onClick={compartirCorreo} style={{ ...estiloCaja, background: "#eef2ff", borderColor: "#4f46e5" }}><span style={{ fontSize: 28 }}>✉️</span><b style={{ fontSize: 13, color: "#4f46e5" }}>Correo</b><span style={{ fontSize: 11, color: "#666" }}>Mandar por email</span></div>
-              <div onClick={copiarEnlace} style={{ ...estiloCaja, background: "#f3f4f6", borderColor: "#9ca3af", gridColumn: "1 / -1" }}><span style={{ fontSize: 22 }}>🔗</span><b style={{ fontSize: 13, color: "#374151" }}>Copiar enlace</b><span style={{ fontSize: 11, color: "#666" }}>Para pegar donde quieras</span></div>
+              <div onClick={compartirCorreo} style={{ ...estiloCaja, background: "#eef2ff", borderColor: "#6366f1" }}><span style={{ fontSize: 28 }}>✉️</span><b style={{ fontSize: 13, color: "#4338ca" }}>Correo</b><span style={{ fontSize: 11, color: "#666" }}>Mandar por email</span></div>
+              <div onClick={copiarEnlace} style={{ ...estiloCaja, background: "#f3f4f6", borderColor: "#9ca3af" }}><span style={{ fontSize: 28 }}>🔗</span><b style={{ fontSize: 13, color: "#374151" }}>Copiar enlace</b><span style={{ fontSize: 11, color: "#666" }}>Para pegar</span></div>
+              <div onClick={volverAlInicio} style={{ ...estiloCaja, background: "#f0fdf4", borderColor: "#16a34a" }}><span style={{ fontSize: 28 }}>🏠</span><b style={{ fontSize: 13, color: "#16a34a" }}>Volver al inicio</b><span style={{ fontSize: 11, color: "#666" }}>Volver a la app</span></div>
             </div>
-            <p style={{ fontSize: 12, color: "#666", textAlign: "center", margin: "14px 0 0" }}>Instagram y TikTok no dejan mandar directo, te copian el enlace para que lo pegues.</p>
+            <p style={{ fontSize: 12, color: "#666", textAlign: "center", margin: "14px 0 0" }}>Instagram y TikTok no dejan mandar directo, te copian el enlace para que lo pegues. Cuando termines, vuelve con el botón de abajo o con Volver al inicio.</p>
+            <button onClick={volverAlInicio} style={{ width: "100%", background: "#16a34a", color: "#fff", border: "none", padding: "12px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 15, boxShadow: "none", marginTop: 12 }}>← Volver al inicio</button>
           </div>
         </div>
       )}
@@ -246,6 +254,7 @@ export default function Page() {
             <button onClick={compartirImagenQR} style={{ width: "100%", background: "#16a34a", color: "#fff", border: "none", padding: "12px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 15, boxShadow: "none", marginTop: 12 }}>Compartir QR</button>
             <button onClick={anadirAccesoDirecto} style={{ width: "100%", background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "12px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 15, boxShadow: "none", marginTop: 8 }}>⬇️ Añadir a pantalla de inicio</button>
             <button onClick={descargarQRDirecto} style={{ width: "100%", background: "#f0fdf4", color: "#16a34a", border: "1.5px solid #16a34a", padding: "11px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 14, boxShadow: "none", marginTop: 8 }}>Descargar QR directo</button>
+            <button onClick={volverAlInicio} style={{ width: "100%", background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "11px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 14, boxShadow: "none", marginTop: 8 }}>← Volver al inicio</button>
             {mensajeInstalacion && <p style={{ fontSize: 12, color: "#16a34a", fontWeight: "bold", textAlign: "center", margin: "8px 0 0" }}>{mensajeInstalacion}</p>}
             {!mensajeInstalacion && <p style={{ fontSize: 12, color: "#666", textAlign: "center", margin: "10px 0 0", lineHeight: 1.5 }}>Android: ⋮ &gt; Añadir a pantalla de inicio<br />iPhone: Compartir &gt; Añadir a pantalla de inicio</p>}
           </div>
