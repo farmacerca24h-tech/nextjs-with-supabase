@@ -1,4 +1,4 @@
- "use client";
+"use client";
 import { useState, useEffect } from "react";
 import { createClient } from "@supabase/supabase-js";
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
@@ -166,7 +166,7 @@ export default function Page() {
           )}
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <button onClick={() => { if (!pedirCiudad()) return; buscarGuardia(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#dbeafe", border: "1.5px solid #0090ff", fontSize: 13, color: "#000" }}>🌙 Farmacias de guardia<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>Solo guardias de hoy en Maps</span></button>
-            <button onClick={() => { if (!pedirCiudad()) return; buscarCercanas(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#e6f7ee", border: "1.5px solid #16a34a", fontSize: 13, color: "#000" }}>📍 Farmacias cercanas<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>Cerca de ti en Maps</span><br /><span style={{ fontSize: 16, lineHeight: 1 }}>📍</span></button>
+            <button onClick={() => { if (!pedirCiudad()) return; buscarCercanas(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#e6f7ee", border: "1.5px solid #16a34a", fontSize: 13, color: "#000", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 }}>Farmacias cercanas<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>Cerca de ti en Maps</span><span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", marginTop: 2 }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-6.5-5.5-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.5 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.5"/></svg></span></button>
           </div>
           <div style={{ color: "#000000", fontWeight: "bold", fontSize: 18, lineHeight: 1.1, textAlign: "left", margin: "12px 0 4px", paddingLeft: 4 }}>Contacto Farmacerca24h:</div>
           <div style={{ background: "#f0fdf4", border: "1.5px solid #22c55e", borderRadius: 10, padding: 8, marginTop: 0, overflow: "hidden", boxShadow: "none", display: "flex", flexDirection: "column", gap: 8 }}>
