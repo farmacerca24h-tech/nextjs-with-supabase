@@ -361,8 +361,11 @@ def collect_official_malaga_pharmacies(
             zones.append((val, label))
 
     sample_dates = [
-        (madrid_now + timedelta(days=i * step_days)).strftime("%d/%m/%Y")
-        for i in range(max(1, rotation_days))
+        f"{dt.day}/{dt.month}/{dt.year}"
+        for dt in (
+            madrid_now + timedelta(days=i * step_days)
+            for i in range(max(1, rotation_days))
+        )
     ]
     num_dates = len(sample_dates)
     perm_threshold = max(3, num_dates // 2) if num_dates >= 4 else 1
