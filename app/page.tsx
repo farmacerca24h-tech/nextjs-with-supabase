@@ -92,12 +92,13 @@ export default function Page() {
   const [respuestasPrueba, setRespuestasPrueba] = useState<Record<string, string>>({});
   const [terminado, setTerminado] = useState(false);
   const [enviandoConsulta, setEnviandoConsulta] = useState(false);
-  const [ahoraMs, setAhoraMs] = useState<number>(() => Date.now());
+  const [ahoraMs, setAhoraMs] = useState<number>(0);
 
   useEffect(() => {
-    const t = setInterval(() => setAhoraMs(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
+  setAhoraMs(Date.now());
+  const t = setInterval(() => setAhoraMs(Date.now()), 1000);
+  return () => clearInterval(t);
+}, []);
 
   const [ubicacion, setUbicacion] = useState<Coordenadas | null>(null);
   const [estadoUbicacion, setEstadoUbicacion] = useState<EstadoUbicacion>("inactivo");
@@ -1256,7 +1257,7 @@ export default function Page() {
                 const expiraMs = solicitud
                   ? new Date(solicitud.created_at).getTime() + TIMEOUT_MINUTOS * 60 * 1000
                   : 0;
-                const restanteMs = solicitud ? expiraMs - ahoraMs : 0;
+                const restanteMs = solicitud && ahoraMs > 0 ? expiraMs - ahoraMs : TIMEOUT_MINUTOS * 60 * 1000;
                 const caducada = yaEnviada && !yaRespondida && restanteMs <= 0;
                 const positiva = yaRespondida && tieneRespuestaPositiva(solicitud);
                 const tiempos = ubicacion ? tiemposPorKey[f.key] : undefined;
