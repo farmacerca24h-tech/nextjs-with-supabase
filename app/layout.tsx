@@ -26,8 +26,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 window.__promptGuardado = e;
               });
               if ('serviceWorker' in navigator) {
+                var teniaControlador = Boolean(navigator.serviceWorker.controller);
+                navigator.serviceWorker.addEventListener('controllerchange', function() {
+                  if (teniaControlador) {
+                    window.location.reload();
+                  }
+                });
                 window.addEventListener('load', function() {
-                  navigator.serviceWorker.register('/sw.js');
+                  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function(reg) {
+                    document.addEventListener('visibilitychange', function() {
+                      if (document.visibilityState === 'visible') {
+                        reg.update();
+                      }
+                    });
+                  });
                 });
               }
             `,
