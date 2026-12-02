@@ -608,12 +608,6 @@ export default function Page() {
     letterSpacing: "-0.2px",
   };
 
-  const respuestasRecibidas = seleccionadasLista
-    .map((f) => ({
-      nombre: f.nombre,
-      respuesta: solicitudesPorKey[f.key]?.respuesta || respuestasPrueba[f.key] || null,
-    }))
-    .filter((r) => Boolean(r.respuesta));
 
   return (
     <main
