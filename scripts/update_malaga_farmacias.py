@@ -200,10 +200,17 @@ def normalize_street_key(address: str) -> str:
 
 def scrape_icofma_spd_pdf(now_iso: str) -> List[Dict[str, str]]:
     pdf_url = (
-        "https://www.icofma.es/wp-content/uploads/2026/06/"
+        "https://www.icofma.es/wp-content/uploads/2023/06/"
         "Listado_Farmacias_que_hacen_SPD_web_20230608.pdf"
     )
     resp = fetch_url(pdf_url, timeout=45)
+    if not resp.content.lstrip().startswith(b"%PDF"):
+        preview = decode_html_bytes(resp.content[:300]).replace("\n", " ")
+        raise RuntimeError(
+            f"ICOFMA SPD URL did not return a PDF "
+            f"(status={resp.status_code}, content_type={resp.headers.get('Content-Type')}, "
+            f"final_url={resp.url}): {preview}"
+        )
     laparams = LAParams(char_margin=80.0, line_margin=0.25, word_margin=0.1)
     raw_pdf_text = pdf_extract_text(io.BytesIO(resp.content), laparams=laparams)
 
