@@ -28,12 +28,44 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
+const MAX_FARMACIAS = 3;
+const TIMEOUT_MINUTOS = 15;
+
+type EstadoProducto = "en_stock" | "sin_stock" | "otra_marca" | "bajo_pedido";
+
 type SolicitudLocal = {
   id: string;
-  respuesta: string | null;
+  estado: string | null;
+  respuestas: Record<string, EstadoProducto> | null;
+  nota_farmacia: string | null;
+  created_at: string;
+  responded_at: string | null;
 };
 
 type EstadoUbicacion = "inactivo" | "cargando" | "activo" | "denegado";
+
+function tieneRespuestaPositiva(s?: SolicitudLocal): boolean {
+  if (!s || !s.respuestas) return false;
+  return Object.values(s.respuestas).some(
+    (v) => v === "en_stock" || v === "otra_marca" || v === "bajo_pedido"
+  );
+}
+
+function formatearRestante(ms: number): string {
+  const totalSeg = Math.max(0, Math.floor(ms / 1000));
+  const min = Math.floor(totalSeg / 60);
+  const seg = totalSeg % 60;
+  return `${String(min).padStart(2, "0")}:${String(seg).padStart(2, "0")}`;
+}
+
+function iconoEstadoProducto(estado?: EstadoProducto): { texto: string; color: string } {
+  if (estado === "en_stock") return { texto: "✓", color: "#16a34a" };
+  if (estado === "sin_stock") return { texto: "✗", color: "#dc2626" };
+  if (estado === "otra_marca") return { texto: "👁️", color: "#0369a1" };
+  if (estado === "bajo_pedido") return { texto: "✏️", color: "#d97706" };
+  return { texto: "—", color: "#999" };
+}
+
 
 export default function Page() {
   const [vista, setVista] = useState<"cliente" | "farmacia">("cliente");
@@ -59,6 +91,13 @@ export default function Page() {
   const [solicitudesPorKey, setSolicitudesPorKey] = useState<Record<string, SolicitudLocal>>({});
   const [respuestasPrueba, setRespuestasPrueba] = useState<Record<string, string>>({});
   const [terminado, setTerminado] = useState(false);
+  const [enviandoConsulta, setEnviandoConsulta] = useState(false);
+  const [ahoraMs, setAhoraMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const t = setInterval(() => setAhoraMs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
 
   const [ubicacion, setUbicacion] = useState<Coordenadas | null>(null);
   const [estadoUbicacion, setEstadoUbicacion] = useState<EstadoUbicacion>("inactivo");
@@ -259,15 +298,15 @@ export default function Page() {
 
   useEffect(() => {
     const pendientes = Object.entries(solicitudesPorKey).filter(
-      ([, s]) => !s.respuesta
+      ([, s]) => s.estado !== "respondido" && !s.responded_at
     );
     if (pendientes.length === 0) return;
 
     const comprobarRespuestas = async () => {
       const ids = pendientes.map(([, s]) => s.id);
       const { data, error } = await supabase
-        .from("solicitudes_farmacia")
-        .select("id, respuesta")
+        .from("solicitudes_farmacias")
+        .select("id, estado, respuestas, nota_farmacia, created_at, responded_at")
         .in("id", ids);
 
       if (error || !data) return;
@@ -275,13 +314,18 @@ export default function Page() {
       setSolicitudesPorKey((prev) => {
         let huboCambio = false;
         const siguiente = { ...prev };
-        for (const row of data as { id: string; respuesta: string | null }[]) {
-          if (!row.respuesta) continue;
+        for (const row of data as SolicitudLocal[]) {
           const entry = Object.entries(siguiente).find(
             ([, val]) => String(val.id) === String(row.id)
           );
-          if (entry && siguiente[entry[0]].respuesta !== row.respuesta) {
-            siguiente[entry[0]] = { ...siguiente[entry[0]], respuesta: row.respuesta };
+          if (!entry) continue;
+          const [key, actual] = entry;
+          if (
+            actual.estado !== row.estado ||
+            actual.responded_at !== row.responded_at ||
+            JSON.stringify(actual.respuestas) !== JSON.stringify(row.respuestas)
+          ) {
+            siguiente[key] = row;
             huboCambio = true;
           }
         }
@@ -362,9 +406,13 @@ export default function Page() {
 
   const agregarFarmaciaDesdeLista = (key: string) => {
     if (!key) return;
-    if (!seleccionadas.includes(key)) {
-      setSeleccionadas([...seleccionadas, key]);
+    if (seleccionadas.includes(key)) return;
+    if (seleccionadas.length >= MAX_FARMACIAS) {
+      setErrorConsulta(`Máximo ${MAX_FARMACIAS} farmacias a la vez. Quita una con ❌ para añadir otra.`);
+      return;
     }
+    setErrorConsulta("");
+    setSeleccionadas([...seleccionadas, key]);
     if (!mostradasCiclo.includes(key)) {
       setMostradasCiclo([...mostradasCiclo, key]);
     }
@@ -423,9 +471,10 @@ export default function Page() {
     setErrorConsulta("");
   };
 
-  const consultarFarmacia = async (f: FarmaciaItem) => {
+  const consultarSeleccionadas = async () => {
     if (!pedirCiudad()) return;
     setErrorConsulta("");
+
     const listaProductos =
       productos.length > 0
         ? productos
@@ -439,18 +488,32 @@ export default function Page() {
       return;
     }
 
+    const objetivo = seleccionadasLista.slice(0, MAX_FARMACIAS);
+    if (objetivo.length === 0) {
+      setErrorConsulta("Selecciona al menos 1 farmacia (máximo 3).");
+      return;
+    }
+
+    setEnviandoConsulta(true);
+    const grupoId = crypto.randomUUID();
+
+    const filas = objetivo.map((f) => ({
+      consulta_grupo_id: grupoId,
+      localidad: localidad || f.localidad,
+      horario,
+      farmacia_key: f.key,
+      farmacia_nombre: f.nombre,
+      farmacia_direccion: f.direccionMostrar,
+      productos: listaProductos,
+      estado: "pendiente",
+    }));
+
     const { data, error } = await supabase
-      .from("solicitudes_farmacia")
-      .insert({
-        localidad: localidad || f.localidad,
-        horario,
-        productos: listaProductos.join(", "),
-        productos_lista: listaProductos,
-        estado: "pendiente",
-        farmacia_nombre: f.nombre,
-      })
-      .select("id")
-      .single();
+      .from("solicitudes_farmacias")
+      .insert(filas)
+      .select("id, farmacia_key, estado, respuestas, nota_farmacia, created_at, responded_at");
+
+    setEnviandoConsulta(false);
 
     if (error || !data) {
       setErrorConsulta(
@@ -459,35 +522,38 @@ export default function Page() {
       return;
     }
 
-    const solicitudId = String(data.id);
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
-    const enlaceResponder = `${origin}/responder/${solicitudId}`;
+    const nuevoMapa: Record<string, SolicitudLocal> = { ...solicitudesPorKey };
+    const nuevasEnviadas = new Set(enviadasA);
 
-    setSolicitudesPorKey((prev) => ({
-      ...prev,
-      [f.key]: { id: solicitudId, respuesta: null },
-    }));
-    if (!enviadasA.includes(f.key)) {
-      setEnviadasA([...enviadasA, f.key]);
+    for (const row of data as (SolicitudLocal & { farmacia_key: string })[]) {
+      nuevoMapa[row.farmacia_key] = {
+        id: row.id,
+        estado: row.estado,
+        respuestas: row.respuestas,
+        nota_farmacia: row.nota_farmacia,
+        created_at: row.created_at,
+        responded_at: row.responded_at,
+      };
+      nuevasEnviadas.add(row.farmacia_key);
     }
 
-    const textoPlano = `Hola ${f.nombre}, soy cliente de FarmaCerca 24h en ${localidad || f.localidad} (${horario}). Necesito: ${listaProductos
-      .map((p, i) => `${i + 1}. ${p}`)
-      .join(", ")}. Responde en 1 toque aquí: ${enlaceResponder}`;
-
-    window.open(
-      `https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent(textoPlano)}`,
-      "_blank"
-    );
+    setSolicitudesPorKey(nuevoMapa);
+    setEnviadasA(Array.from(nuevasEnviadas));
+    setTerminado(true);
   };
 
-  const contactoWhatsApp = (f: FarmaciaItem) => {
-    if (!pedirCiudad()) return;
-    const textoPlano = `Hola ${f.nombre}, soy cliente de FarmaCerca 24h de ${localidad || f.localidad}. Horario: ${horario}. Necesito: ${
-      productos.map((p, i) => `${i + 1}. ${p}`).join(", ") ||
-      texto.trim() ||
-      "Consulta general"
-    }. ¿Lo tenéis en stock? Gracias. Contesta con: TENGO / NO TENGO / BAJO PEDIDO`;
+  const contactoWhatsApp = (f: FarmaciaItem, solicitud: SolicitudLocal) => {
+    const confirmados = Object.entries(solicitud.respuestas || {})
+      .filter(([, v]) => v === "en_stock" || v === "otra_marca" || v === "bajo_pedido")
+      .map(([prod, v]) => {
+        const etq =
+          v === "en_stock" ? "En stock" : v === "otra_marca" ? "Otra marca" : "Bajo pedido";
+        return `- ${prod} (${etq})`;
+      })
+      .join("\n");
+
+    const textoPlano = `Hola ${f.nombre}, soy el cliente de FarmaCerca 24h en ${localidad || f.localidad}. He visto que habéis confirmado:\n${confirmados}\n¿Podemos coordinar la recogida?`;
+
     window.open(
       `https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent(textoPlano)}`,
       "_blank"
@@ -1146,19 +1212,22 @@ export default function Page() {
                   )}
                   <select
                     value=""
+                    disabled={seleccionadasLista.length >= MAX_FARMACIAS}
                     onChange={(e) => agregarFarmaciaDesdeLista(e.target.value)}
                     style={{
                       width: "100%",
                       padding: "9px 10px",
                       borderRadius: 10,
                       border: "1.5px solid #d1d5db",
-                      background: "#fff",
+                      background: seleccionadasLista.length >= MAX_FARMACIAS ? "#f3f4f6" : "#fff",
                       fontSize: 13,
                       color: "#374151",
                     }}
                   >
                     <option value="">
-                      + Añadir manualmente otra farmacia de {localidad} ({filtradasOrdenadas.length})
+                      {seleccionadasLista.length >= MAX_FARMACIAS
+                        ? `Máximo ${MAX_FARMACIAS} farmacias seleccionadas (quita una con ❌ para cambiar)`
+                        : `+ Añadir manualmente otra farmacia de ${localidad} (${filtradasOrdenadas.length})`}
                     </option>
                     {filtradasOrdenadas.map((f) => (
                       <option key={f.key} value={f.key}>
@@ -1169,24 +1238,6 @@ export default function Page() {
                 </div>
               )}
 
-              {respuestasRecibidas.length > 0 && (
-                <div
-                  style={{
-                    background: "#dcfce7",
-                    border: "1.5px solid #16a34a",
-                    borderRadius: 10,
-                    padding: 10,
-                    marginBottom: 8,
-                    fontSize: 13,
-                  }}
-                >
-                  {respuestasRecibidas.map((r, i) => (
-                    <div key={`${r.nombre}-${i}`}>
-                      <b>{r.nombre}</b> ha respondido: <b>{r.respuesta}</b>
-                    </div>
-                  ))}
-                </div>
-              )}
 
               {filtradasOrdenadas.length === 0 && (
                 <p
@@ -1204,9 +1255,16 @@ export default function Page() {
               )}
 
               {seleccionadasLista.map((f, idx) => {
-                const yaEnviada = enviadasA.includes(f.key);
-                const resp =
-                  solicitudesPorKey[f.key]?.respuesta || respuestasPrueba[f.key] || "";
+                const solicitud = solicitudesPorKey[f.key];
+                const yaEnviada = Boolean(solicitud);
+                const yaRespondida =
+                  solicitud?.estado === "respondido" || Boolean(solicitud?.responded_at);
+                const expiraMs = solicitud
+                  ? new Date(solicitud.created_at).getTime() + TIMEOUT_MINUTOS * 60 * 1000
+                  : 0;
+                const restanteMs = solicitud ? expiraMs - ahoraMs : 0;
+                const caducada = yaEnviada && !yaRespondida && restanteMs <= 0;
+                const positiva = yaRespondida && tieneRespuestaPositiva(solicitud);
                 const tiempos = ubicacion ? tiemposPorKey[f.key] : undefined;
 
                 return (
@@ -1317,44 +1375,46 @@ export default function Page() {
                             Escribe arriba y toca +
                           </div>
                         ) : (
-                          productos.map((prod, pi) => (
-                            <div
-                              key={`${prod}-${pi}`}
-                              style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center",
-                                gap: 6,
-                                padding: "7px 0",
-                                borderBottom: "1px solid #e5e7eb",
-                              }}
-                            >
-                              <span style={{ flex: 1, textAlign: "left" }}>
-                                <b>{pi + 1}.</b> {prod}
-                              </span>
-                              <span
+                          productos.map((prod, pi) => {
+                            const ic = iconoEstadoProducto(solicitud?.respuestas?.[prod]);
+                            return (
+                              <div
+                                key={`${prod}-${pi}`}
                                 style={{
-                                  color: resp ? "#16a34a" : "#999",
-                                  fontSize: 14,
-                                  minWidth: 22,
-                                  textAlign: "center",
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
+                                  gap: 6,
+                                  padding: "7px 0",
+                                  borderBottom: "1px solid #e5e7eb",
                                 }}
                               >
-                                {resp.includes("NO TENGO")
-                                  ? "✗"
-                                  : resp.includes("TENGO")
-                                  ? "✓"
-                                  : resp.includes("PEDIDO")
-                                  ? "✏️"
-                                  : "—"}
-                              </span>
-                            </div>
-                          ))
+                                <span style={{ flex: 1, textAlign: "left" }}>
+                                  <b>{pi + 1}.</b> {prod}
+                                </span>
+                                <span
+                                  style={{
+                                    color: ic.color,
+                                    fontSize: 14,
+                                    minWidth: 22,
+                                    textAlign: "center",
+                                    fontWeight: "bold",
+                                  }}
+                                >
+                                  {ic.texto}
+                                </span>
+                              </div>
+                            );
+                          })
                         )}
                       </div>
                       <div
                         style={{
-                          color: resp ? "#166534" : "#dc2626",
+                          color: positiva
+                            ? "#166534"
+                            : caducada || (yaRespondida && !positiva)
+                            ? "#991b1b"
+                            : "#dc2626",
                           fontWeight: "bold",
                           fontSize: 12,
                           textAlign: "center",
@@ -1362,25 +1422,16 @@ export default function Page() {
                           paddingTop: 6,
                         }}
                       >
-                        Respuesta farmacia{resp ? `: ${resp}` : yaEnviada ? ": ⏳ Esperando..." : ""}
+                        {!yaEnviada
+                          ? "Pendiente de consultar"
+                          : yaRespondida
+                          ? positiva
+                            ? "✅ Disponible"
+                            : "❌ Sin stock"
+                          : caducada
+                          ? "⏰ Sin respuesta (15 min)"
+                          : `⏳ Esperando (${formatearRestante(restanteMs)})`}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => consultarFarmacia(f)}
-                        style={{
-                          background: yaEnviada ? "#999" : "#16a34a",
-                          color: "#fff",
-                          border: "none",
-                          padding: "10px 6px",
-                          borderRadius: 8,
-                          fontWeight: "bold",
-                          width: "100%",
-                          fontSize: 13,
-                          cursor: "pointer",
-                        }}
-                      >
-                        {yaEnviada ? "✅ Consultado" : "Consultar"}
-                      </button>
                     </div>
 
                     <div
@@ -1445,38 +1496,39 @@ export default function Page() {
                             {tiempos.andandoMin ? `🚶 ${tiempos.andandoMin} min` : ""}
                           </span>
                         )}
-                        {yaEnviada && (
+                        {solicitud?.nota_farmacia && (
                           <span
                             style={{
                               fontSize: 11,
-                              color: "#16a34a",
-                              fontWeight: "bold",
+                              color: "#334155",
                               display: "block",
                               marginTop: 4,
                             }}
                           >
-                            ✅ Consultado
+                            📝 {solicitud.nota_farmacia}
                           </span>
                         )}
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <button
-                          type="button"
-                          onClick={() => contactoWhatsApp(f)}
-                          style={{
-                            background: "#fff",
-                            color: "#16a34a",
-                            border: "1.5px solid #16a34a",
-                            padding: "6px 8px",
-                            borderRadius: 8,
-                            fontWeight: "bold",
-                            fontSize: 11,
-                            width: "100%",
-                            cursor: "pointer",
-                          }}
-                        >
-                          📞 Contacto
-                        </button>
+                        {positiva && solicitud && (
+                          <button
+                            type="button"
+                            onClick={() => contactoWhatsApp(f, solicitud)}
+                            style={{
+                              background: "#25D366",
+                              color: "#fff",
+                              border: "none",
+                              padding: "8px 6px",
+                              borderRadius: 8,
+                              fontWeight: "bold",
+                              fontSize: 11,
+                              width: "100%",
+                              cursor: "pointer",
+                            }}
+                          >
+                            💬 Conectar por WhatsApp
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -1520,6 +1572,31 @@ export default function Page() {
                   </div>
                 );
               })}
+              {seleccionadasLista.length > 0 && (
+                <button
+                  type="button"
+                  disabled={enviandoConsulta}
+                  onClick={consultarSeleccionadas}
+                  style={{
+                    width: "100%",
+                    marginTop: 10,
+                    padding: "14px 10px",
+                    borderRadius: 12,
+                    border: "none",
+                    background: enviandoConsulta ? "#9ca3af" : "#16a34a",
+                    color: "#fff",
+                    fontWeight: "bold",
+                    fontSize: 16,
+                    cursor: enviandoConsulta ? "not-allowed" : "pointer",
+                  }}
+                >
+                  {enviandoConsulta
+                    ? "Enviando consulta..."
+                    : seleccionadasLista.length === 1
+                    ? "Consultar esta farmacia"
+                    : `Consultar estas ${seleccionadasLista.length} farmacias`}
+                </button>
+              )}
             </div>
           )}
 
@@ -1657,111 +1734,61 @@ export default function Page() {
 
       {vista === "farmacia" && (
         <div>
-          <p style={{ background: "#e0f2fe", padding: 10, borderRadius: 10 }}>
-            🏪 <b>Vista FARMACIA - Prueba</b>
+          <p style={{ background: "#e0f2fe", padding: 10, borderRadius: 10, fontSize: 13 }}>
+            🏪 <b>Vista FARMACIA (Pruebas sin Meta)</b>
             <br />
-            Te ha llegado este WhatsApp al {TELEFONO_PRUEBA}:
+            Aquí aparecen las consultas que acabas de enviar como cliente. Abre la encuesta de cada farmacia para responder producto por producto.
           </p>
-          <div style={{ background: "#dcfce7", padding: 12, borderRadius: 12 }}>
-            <b>Hola, soy FarmaCerca 24h.</b>
-            <br />
-            Cliente en {localidad || "Málaga"} ({horario}) pregunta:
-            <br />
-            {productos.length === 0 ? (
-              <i>1. Ibuprofeno 600mg - escribe un producto como cliente primero</i>
-            ) : (
-              productos.map((p, i) => (
-                <div key={`${p}-${i}`}>
-                  {i + 1}. {p}
-                </div>
-              ))
-            )}
-            <p>
-              <b>¿Lo tienes? Elige una opción:</b>
+          {Object.keys(solicitudesPorKey).length === 0 ? (
+            <p style={{ fontSize: 13, color: "#666", textAlign: "center", padding: 12 }}>
+              Todavía no has enviado ninguna consulta. Pulsa primero el botón verde en la vista de cliente.
             </p>
-          </div>
-          {(seleccionadasLista.length > 0
-            ? seleccionadasLista
-            : filtradasOrdenadas
-          )
-            .slice(0, 3)
-            .map((f, idx) => (
-              <div
-                key={f.key}
-                style={{
-                  border: "1px solid #ccc",
-                  borderRadius: 12,
-                  padding: 10,
-                  marginTop: 10,
-                }}
-              >
-                <b>
-                  {idx + 1}. {f.nombre} - {f.localidad}
-                </b>
-                <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRespuestasPrueba({ ...respuestasPrueba, [f.key]: "✅ TENGO" });
-                      setVista("cliente");
-                    }}
+          ) : (
+            seleccionadasLista
+              .filter((f) => Boolean(solicitudesPorKey[f.key]))
+              .map((f, idx) => {
+                const sol = solicitudesPorKey[f.key];
+                const urlEncuesta = `/responder/${sol.id}`;
+                return (
+                  <div
+                    key={f.key}
                     style={{
-                      flex: 1,
+                      border: "1.5px solid #16a34a",
+                      background: "#f0fdf4",
+                      borderRadius: 12,
                       padding: 10,
-                      background: "#16a34a",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: 10,
-                      fontWeight: "bold",
-                      cursor: "pointer",
+                      marginTop: 10,
                     }}
                   >
-                    ✅ TENGO
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRespuestasPrueba({ ...respuestasPrueba, [f.key]: "❌ NO TENGO" });
-                      setVista("cliente");
-                    }}
-                    style={{
-                      flex: 1,
-                      padding: 10,
-                      background: "#ef4444",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: 10,
-                      fontWeight: "bold",
-                      cursor: "pointer",
-                    }}
-                  >
-                    ❌ NO TENGO
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRespuestasPrueba({
-                        ...respuestasPrueba,
-                        [f.key]: "✏️ BAJO PEDIDO",
-                      });
-                      setVista("cliente");
-                    }}
-                    style={{
-                      flex: 1,
-                      padding: 10,
-                      background: "#f59e0b",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: 10,
-                      fontWeight: "bold",
-                      cursor: "pointer",
-                    }}
-                  >
-                    ✏️ PEDIDO
-                  </button>
-                </div>
-              </div>
-            ))}
+                    <b>
+                      {idx + 1}. {f.nombre} ({f.localidad})
+                    </b>
+                    <div style={{ fontSize: 12, color: "#555", marginTop: 4 }}>
+                      Estado: <b>{sol.estado || "pendiente"}</b>
+                    </div>
+                    <a
+                      href={urlEncuesta}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{
+                        display: "block",
+                        marginTop: 8,
+                        textAlign: "center",
+                        padding: 10,
+                        background: "#16a34a",
+                        color: "#fff",
+                        borderRadius: 8,
+                        fontWeight: "bold",
+                        textDecoration: "none",
+                        fontSize: 13,
+                      }}
+                    >
+                      📋 Abrir encuesta de esta farmacia
+                    </a>
+                  </div>
+                );
+              })
+          )}
         </div>
       )}
 
