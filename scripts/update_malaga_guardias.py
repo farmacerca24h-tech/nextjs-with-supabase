@@ -211,7 +211,7 @@ def scrape_dates(target_dates: List[datetime]) -> List[Dict[str, str]]:
     datos_cache: Dict[str, Dict[str, str]] = {}
 
     for dt in target_dates:
-        date_es = dt.strftime("%d/%m/%Y")
+        date_es = f"{dt.day}/{dt.month}/{dt.year}"
         date_iso = dt.strftime("%Y-%m-%d")
 
         for code, zone_label in zones:
