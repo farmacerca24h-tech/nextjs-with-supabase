@@ -1,151 +1,144 @@
-'use client';
-
-import { useState } from 'react';
+"use client";
+import BarraLlamadasMalaga from "./components/BarraLlamadasMalaga";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Clock, MapPin, Phone, Search } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 type Farmacia = {
+  id?: number;
   nombre: string;
-  pueblo: string;
-  direccion: string;
   telefono: string;
-  horario: string;
-  guardia: boolean;
+  pueblo: string;
+  direccion?: string;
+  horario?: string;
+  latitud?: number;
+  longitud?: number;
+  distancia_km?: number;
+  distancia_metros?: number;
 };
 
-const farmacias: Farmacia[] = [
+const farmaciasEjemplo: Farmacia[] = [
   {
-    nombre: 'Farmacia Casarabonela',
-    pueblo: 'Casarabonela',
-    direccion: 'Calle Real, 12, Casarabonela',
-    telefono: '952 45 61 23',
-    horario: 'L-V: 9:00 - 14:00 / 17:00 - 20:00',
-    guardia: true,
+    nombre: "Farmacia de guardia - Casarabonela",
+    telefono: "952 87 50 00",
+    pueblo: "Casarabonela",
+    direccion: "Casarabonela",
+    horario: "24 horas",
   },
   {
-    nombre: 'Farmacia Carratraca',
-    pueblo: 'Carratraca',
-    direccion: 'Calle Málaga, 5, Carratraca',
-    telefono: '952 45 65 67',
-    horario: 'L-V: 9:00 - 14:00 / 17:00 - 20:00',
-    guardia: false,
+    nombre: "Farmacia de guardia - Carratraca",
+    telefono: "952 48 90 00",
+    pueblo: "Carratraca",
+    direccion: "Carratraca",
+    horario: "24 horas",
   },
   {
-    nombre: 'Farmacia Alozaina',
-    pueblo: 'Alozaina',
-    direccion: 'Plaza de la Constitución, 1, Alozaina',
-    telefono: '952 48 02 34',
-    horario: 'L-V: 9:00 - 14:00 / 17:00 - 20:00',
-    guardia: true,
+    nombre: "Farmacia de guardia - Alozaina",
+    telefono: "952 48 00 00",
+    pueblo: "Alozaina",
+    direccion: "Alozaina",
+    horario: "24 horas",
   },
   {
-    nombre: 'Farmacia Pizarra',
-    pueblo: 'Pizarra',
-    direccion: 'Calle Doctor Flemig, 8, Pizarra',
-    telefono: '952 48 32 10',
-    horario: 'L-V: 9:00 - 14:00 / 17:00 - 20:00',
-    guardia: false,
+    nombre: "Farmacia de guardia - Pizarra",
+    telefono: "952 48 40 00",
+    pueblo: "Pizarra",
+    direccion: "Pizarra",
+    horario: "24 horas",
   },
 ];
 
-export default function Page() {
-  const [busqueda, setBusqueda] = useState('');
-  const [copiado, setCopiado] = useState(false);
+export default function Home() {
+  const [farmacias, setFarmacias] = useState<Farmacia[]>(farmaciasEjemplo);
+  const [busqueda, setBusqueda] = useState("");
+  const [pueblo, setPueblo] = useState("Todos");
+  const [cargando, setCargando] = useState(false);
 
-  const ahora = new Date();
-  const hora = ahora.getHours();
-  const dia = ahora.getDay();
-  const esFestivo = dia === 0;
-  const esGuardia = hora >= 20 || hora < 9;
+  useEffect(() => {
+    const cargar = async () => {
+      try {
+        const supabase = createClient();
+        const { data } = await supabase.from("farmacias").select("*").limit(100);
+        if (data && data.length > 0) {
+          setFarmacias(data as Farmacia[]);
+        }
+      } catch (e) {
+        // Si falla Supabase, se quedan las de ejemplo
+      }
+    };
+    cargar();
+  }, []);
 
-  const textoHorario = esFestivo
-    ? 'Horario festivo'
-    : esGuardia
-    ? 'Horario de guardia'
-    : 'Horario diurno';
+  const pueblos = ["Todos", ...Array.from(new Set(farmacias.map((f) => f.pueblo).filter(Boolean)))].sort();
 
-  const filtradas = farmacias.filter((f) =>
-    (f.nombre + ' ' + f.pueblo).toLowerCase().includes(busqueda.toLowerCase())
-  );
-
-  const url = typeof window !== 'undefined' ? window.location.href : '';
-  const textoCompartir = 'Mira las farmacias de guardia cerca de Casarabonela';
-
-  const compartir = (red: string) => {
-    if (red === 'whatsapp') window.open(`https://wa.me/?text=${encodeURIComponent(textoCompartir + ' ' + url)}`, '_blank');
-    if (red === 'facebook') window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, '_blank');
-    if (red === 'telegram') window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(textoCompartir)}`, '_blank');
-    if (red === 'tiktok') window.open('https://www.tiktok.com/', '_blank');
-    if (red === 'instagram') window.open('https://www.instagram.com/', '_blank');
-    if (red === 'correo') window.open(`mailto:?subject=${encodeURIComponent(textoCompartir)}&body=${encodeURIComponent(url)}`, '_blank');
-    if (red === 'copiar') {
-      navigator.clipboard.writeText(url);
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 2000);
-    }
-  };
-
-  const estiloCaja = (fondo: string, borde: string): React.CSSProperties => ({
-    backgroundColor: fondo,
-    border: `1.5px solid ${borde}`,
-    borderRadius: 12,
-    padding: '12px',
-    textAlign: 'center',
-    cursor: 'pointer',
-    fontWeight: 600,
-    fontSize: 14,
+  const filtradas = farmacias.filter((f) => {
+    const coincidePueblo = pueblo === "Todos" || f.pueblo === pueblo;
+    const texto = busqueda.toLowerCase();
+    const coincideBusqueda =
+      !texto ||
+      f.nombre.toLowerCase().includes(texto) ||
+      f.pueblo.toLowerCase().includes(texto);
+    return coincidePueblo && coincideBusqueda;
   });
 
   return (
-    <div style={{ maxWidth: 640, margin: '0 auto', padding: 16, fontFamily: 'sans-serif' }}>
-      <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} style={{ marginBottom: 12, padding: '8px 14px', borderRadius: 20, border: '1px solid #ccc', background: 'white', cursor: 'pointer' }}>
-        ← Volver al inicio
-      </button>
+    <main className="min-h-screen bg-gray-50 p-4">
+      <div className="max-w-3xl mx-auto">
+        <h1 className="text-2xl font-bold text-center mb-1">FarmaCerca 24h</h1>
+        <p className="text-center text-gray-500 mb-4">Farmacias de guardia cerca de ti</p>
 
-      <h1 style={{ fontSize: 28, fontWeight: 800 }}>Farmacias de guardia</h1>
-      <p style={{ color: '#555' }}>Casarabonela, Carratraca, Alozaina y Pizarra</p>
+        {/* BARRA DE LLAMADAS - MÁLAGA Y PEDANÍAS - MODO PRUEBA 634467345 */}
+        <BarraLlamadasMalaga />
 
-      <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: 12, borderRadius: 12, margin: '16px 0' }}>
-        <span>Ahora disponibles. </span>
-        <strong>{textoHorario}</strong>
-      </div>
+        <div className="bg-white rounded-2xl shadow p-4 mt-4">
+          <div className="flex gap-2 mb-3">
+            <input
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar farmacia o pueblo..."
+              className="flex-1 border rounded-xl p-3"
+            />
+          </div>
 
-      <input
-        value={busqueda}
-        onChange={(e) => setBusqueda(e.target.value)}
-        placeholder="Buscar por pueblo o farmacia..."
-        style={{ width: '100%', padding: 12, borderRadius: 12, border: '1px solid #ddd', marginBottom: 16 }}
-      />
+          <select
+            value={pueblo}
+            onChange={(e) => setPueblo(e.target.value)}
+            className="w-full border rounded-xl p-3 mb-3"
+          >
+            {pueblos.map((p) => (
+              <option key={p} value={p}>
+                {p === "Todos" ? "Todos los pueblos" : p}
+              </option>
+            ))}
+          </select>
 
-      {filtradas.map((f) => (
-        <div key={f.nombre} style={{ border: '1px solid #e5e5e5', borderRadius: 16, padding: 16, marginBottom: 12 }}>
-          <h2 style={{ fontSize: 18, margin: 0 }}>{f.nombre}</h2>
-          <p style={{ margin: '4px 0', color: '#666' }}>{f.pueblo} - {f.direccion}</p>
-          <p style={{ margin: '4px 0' }}>📞 {f.telefono}</p>
-          <p style={{ margin: '4px 0' }}>🕒 {f.horario}</p>
-          <p style={{ margin: '8px 0 0' }}>
-            Disponibles ahora. <strong>{textoHorario}</strong>
-          </p>
-          <a href={`tel:${f.telefono.replaceAll(' ', '')}`} style={{ display: 'inline-block', marginTop: 10, background: '#16a34a', color: 'white', padding: '10px 16px', borderRadius: 10, textDecoration: 'none', fontWeight: 700 }}>
-            Llamar
-          </a>
+          <p className="text-sm text-gray-500 mb-3">{filtradas.length} farmacias</p>
+
+          <div className="flex flex-col gap-3">
+            {filtradas.map((f, i) => (
+              <div key={i} className="border rounded-xl p-3 flex items-center justify-between">
+                <div>
+                  <p className="font-semibold">{f.nombre}</p>
+                  <p className="text-sm text-gray-500 flex items-center gap-1">
+                    <MapPin size={14} /> {f.pueblo} {f.direccion ? `- ${f.direccion}` : ""}
+                  </p>
+                  {f.horario && (
+                    <p className="text-sm text-gray-500 flex items-center gap-1">
+                      <Clock size={14} /> {f.horario}
+                    </p>
+                  )}
+                </div>
+                <a
+                  href={`tel:${f.telefono.replace(/\s/g, "")}`}
+                  className="bg-green-600 text-white px-4 py-2 rounded-full font-bold whitespace-nowrap flex items-center gap-1"
+                >
+                  <Phone size={16} /> {f.telefono}
+                </a>
+              </div>
+            ))}
+          </div>
         </div>
-      ))}
-
-      <h3 style={{ marginTop: 24 }}>Compartir</h3>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-        <div onClick={() => compartir('whatsapp')} style={estiloCaja('#dcfce7', '#22c55e')}>WhatsApp</div>
-        <div onClick={() => compartir('facebook')} style={estiloCaja('#dbeafe', '#3b82f6')}>Facebook</div>
-        <div onClick={() => compartir('instagram')} style={estiloCaja('#fce7f3', '#ec4899')}>Instagram</div>
-        <div onClick={() => compartir('tiktok')} style={estiloCaja('#fefce8', '#eab308')}>TikTok</div>
-        <div onClick={() => compartir('telegram')} style={estiloCaja('#e0f2fe', '#0ea5e9')}>Telegram</div>
-        <div onClick={() => compartir('correo')} style={estiloCaja('#f3f4f6', '#9ca3af')}>Correo</div>
       </div>
-      <div onClick={() => compartir('copiar')} style={{ ...estiloCaja('#f3f4f6', '#9ca3af'), marginTop: 10 }}>
-        {copiado ? '¡Enlace copiado!' : 'Copiar enlace'}
-      </div>
-
-      <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} style={{ width: '100%', marginTop: 20, padding: 12, borderRadius: 12, border: '1px solid #ccc', background: 'white', cursor: 'pointer', fontWeight: 700 }}>
-        ← Atrás / Volver al inicio
-      </button>
-    </div>
+    </main>
   );
 }
