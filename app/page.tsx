@@ -1,12 +1,44 @@
 "use client";
-import BarraLlamadasMalaga from "./components/BarraLlamadasMalaga";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+type Farmacia = { nombre: string; telefono: string; pueblo: string; ciudad?: string; };
 
 export default function Home() {
-  const [ciudad, setCiudad] = useState("");
-  const [mostrarFarmacias, setMostrarFarmacias] = useState(false);
+  const [ciudadInput, setCiudadInput] = useState("");
+  const [ciudades, setCiudades] = useState<string[]>([]);
+  const [mostrarLista, setMostrarLista] = useState(false);
   const [producto, setProducto] = useState("");
   const [lista, setLista] = useState(["Synalar"]);
+  const [farmacias, setFarmacias] = useState<Farmacia[]>([]);
+  const [busquedaFarmacia, setBusquedaFarmacia] = useState("");
+
+  useEffect(() => {
+    const cargar = async () => {
+      try {
+        const supabase = createClient();
+        const { data } = await supabase.from("farmacias").select("*").limit(500);
+        if (data) setFarmacias(data as Farmacia[]);
+      } catch (e) {}
+    };
+    cargar();
+  }, []);
+
+  const anadirCiudad = () => {
+    const c = ciudadInput.trim();
+    if (c && !ciudades.includes(c)) {
+      setCiudades([...ciudades, c]);
+    }
+    setCiudadInput("");
+  };
+
+  const farmaciasFiltradas = farmacias.filter((f) => {
+    if (ciudades.length === 0) return false;
+    const zona = (f.pueblo || f.ciudad || "").toLowerCase();
+    const coincideCiudad = ciudades.some((c) => zona.includes(c.toLowerCase()) || c.toLowerCase().includes(zona));
+    const coincideBusqueda = !busquedaFarmacia || f.nombre.toLowerCase().includes(busquedaFarmacia.toLowerCase()) || zona.includes(busquedaFarmacia.toLowerCase());
+    return coincideCiudad && coincideBusqueda;
+  });
 
   return (
     <main className="min-h-screen bg-white pb-8">
@@ -51,37 +83,83 @@ export default function Home() {
           </button>
         </div>
 
-        {/* 1º ELIGE */}
+        {/* 1º ELIGE - VARIAS CIUDADES CON + */}
         <h2 className="text-[22px] font-medium mb-2">1º Elige tu ciudad o pedanía:</h2>
-        <div className="border-2 border-[#00c853] rounded-full flex items-center gap-2 px-3 py-2.5 mb-4">
+        <div className="border-2 border-[#00c853] rounded-full flex items-center gap-2 px-3 py-2.5 mb-2">
           <span className="text-[22px]">📌</span>
           <input
-            value={ciudad}
-            onChange={(e) => setCiudad(e.target.value)}
+            value={ciudadInput}
+            onChange={(e) => setCiudadInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") anadirCiudad(); }}
             placeholder="Escribe tu ciudad o pedanía:"
             className="flex-1 outline-none text-[19px] placeholder:text-[#555]"
           />
-          <span className="text-[#00c853] text-xl">▼</span>
+          <button onClick={anadirCiudad} className="bg-[#e8e8e8] rounded-xl w-10 h-10 flex items-center justify-center text-[26px] shrink-0">+</button>
+          <span className="text-black text-[12px]">▼</span>
         </div>
 
-        {/* LLAMAR PARA CONSULTAR */}
+        {ciudades.map((c, i) => (
+          <div key={i} className="bg-[#f2f8f2] rounded-xl flex items-center justify-between px-4 py-2 mb-2">
+            <span className="text-[18px]">{i + 1}. {c}</span>
+            <button onClick={() => setCiudades(ciudades.filter((_, idx) => idx !== i))} className="text-red-500 text-[24px] font-bold">✕</button>
+          </div>
+        ))}
+        {ciudades.length === 0 && (
+          <p className="text-[14px] text-gray-500 mb-3">Elige una o varias ciudades para ver sus farmacias.</p>
+        )}
+
+        {/* LLAMAR PARA CONSULTAR - TELEFONO PEQUEÑO AZUL CON CIRCULO NEGRO */}
         <div className="flex items-center gap-3 mb-3">
-          <span className="text-[28px]">📞</span>
+          <span className="w-9 h-9 rounded-full border-2 border-black flex items-center justify-center text-[18px] text-blue-600 shrink-0">📞</span>
           <h2 className="text-[22px] font-medium">Llamar para consultar</h2>
         </div>
 
+        {/* LISTA DE FARMACIAS - 3 LINEAS, FLECHA PEQUEÑA NEGRA */}
         <button
-          onClick={() => setMostrarFarmacias(!mostrarFarmacias)}
+          onClick={() => setMostrarLista(!mostrarLista)}
           className="w-full border rounded-2xl flex items-center gap-3 px-3 py-2.5 mb-3"
         >
-          <span className="text-[#00c853] text-[28px] font-bold">+</span>
-          <span className="flex-1 text-left text-[20px] text-[#444]">Farmacias</span>
-          <span className="text-[#00c853] text-xl">{mostrarFarmacias ? "▲" : "▼"}</span>
+          <span className="text-black text-[22px] leading-none">☰</span>
+          <span className="flex-1 text-left text-[20px] text-[#444]">Lista de farmacias</span>
+          <span className="text-black text-[12px]">{mostrarLista ? "▲" : "▼"}</span>
         </button>
 
-        {mostrarFarmacias && (
+        {mostrarLista && (
           <div className="mb-3">
-            <BarraLlamadasMalaga />
+            {ciudades.length === 0 ? (
+              <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-center text-[15px]">
+                👆 Primero elige tu ciudad o pedanía arriba para ver sus farmacias.
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl border p-3">
+                <div className="bg-yellow-100 border border-yellow-300 rounded-xl p-2 text-center text-[13px] font-bold mb-3">
+                  ⚠️ MODO PRUEBA - Todos los botones llaman a tu número 634467345 para probar. Los reales están a salvo en Supabase.
+                </div>
+                <input
+                  value={busquedaFarmacia}
+                  onChange={(e) => setBusquedaFarmacia(e.target.value)}
+                  placeholder="Buscar farmacia en tus ciudades..."
+                  className="w-full border rounded-xl p-2.5 text-sm mb-3"
+                />
+                <p className="text-sm text-gray-500 mb-2">{farmaciasFiltradas.length} farmacias en: {ciudades.join(", ")}</p>
+                <div className="flex flex-col gap-2 max-h-[400px] overflow-y-auto">
+                  {farmaciasFiltradas.map((f, i) => (
+                    <div key={i} className="border rounded-xl p-2.5 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[14px] truncate">{f.nombre}</p>
+                        <p className="text-[12px] text-gray-500">{f.pueblo}</p>
+                      </div>
+                      <a href="tel:634467345" className="bg-green-600 text-white px-3 py-2 rounded-full text-[13px] font-bold whitespace-nowrap shrink-0">
+                        📞 Llamar
+                      </a>
+                    </div>
+                  ))}
+                  {farmaciasFiltradas.length === 0 && (
+                    <p className="text-center text-sm text-gray-500 py-4">No hay farmacias en esas ciudades. Prueba con otra ciudad.</p>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
