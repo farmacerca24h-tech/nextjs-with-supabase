@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Farmacia = { nombre: string; telefono: string; pueblo: string; ciudad?: string; };
@@ -20,22 +20,35 @@ function seParece(a: string, b: string) {
   return dif <= 2;
 }
 
-const CIUDADES_CONOCIDAS = ["Málaga", "Málaga - Centro", "Málaga - Este", "Málaga - Oeste", "Málaga - Norte", "Vélez-Málaga", "Torre del Mar", "Casarabonela", "Carratraca", "Alozaina", "Pizarra", "Álora", "Coín", "Cártama", "Alhaurín de la Torre", "Alhaurín el Grande", "Fuengirola", "Benalmádena", "Torremolinos", "Marbella", "Ronda", "Antequera", "Nerja", "Mijas"];
+const CIUDADES_CONOCIDAS = ["Málaga", "Málaga - Centro", "Málaga - Este", "Málaga - Oeste", "Vélez-Málaga", "Torre del Mar", "Casarabonela", "Carratraca", "Alozaina", "Pizarra", "Álora", "Coín", "Cártama", "Alhaurín de la Torre", "Alhaurín el Grande", "Fuengirola", "Benalmádena", "Torremolinos", "Marbella", "Ronda", "Antequera", "Nerja", "Mijas"];
 const PRODUCTOS_CONOCIDOS = ["Synalar", "Paracetamol", "Ibuprofeno", "Amoxicilina", "Omeprazol", "Aspirina", "Dalsy", "Apiretal", "Ventolín", "Enantyum", "Nolotil", "Loratadina", "Cetirizina", "Diazepam", "Augmentine", "Frenadol", "Couldina", "Gelocatil", "Efferalgan", "Bisolvon"];
 
 export default function Home() {
   const [ciudadInput, setCiudadInput] = useState("");
+  const [abiertoCiudad, setAbiertoCiudad] = useState(false);
   const [ciudades, setCiudades] = useState<string[]>([]);
-  const [mostrarLista, setMostrarLista] = useState(false);
+  const [mostrarFarmacias, setMostrarFarmacias] = useState(false);
   const [producto, setProducto] = useState("");
   const [lista, setLista] = useState(["Synalar"]);
   const [farmacias, setFarmacias] = useState<Farmacia[]>([]);
   const [busquedaFarmacia, setBusquedaFarmacia] = useState("");
-  // MEMORIA - SE GUARDA EN EL MÓVIL, NO EN GOOGLE
   const [memoriaCiudades, setMemoriaCiudades] = useState<string[]>([]);
   const [memoriaProductos, setMemoriaProductos] = useState<string[]>([]);
+  const [resaltarCiudad, setResaltarCiudad] = useState(false);
+  const refCiudad = useRef<HTMLDivElement>(null);
+  const refProducto = useRef<HTMLInputElement>(null);
 
-  // Cargar memoria al entrar
+  const irACiudadRojo = () => {
+    setResaltarCiudad(true);
+    setTimeout(() => { refCiudad.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, 50);
+    setTimeout(() => setResaltarCiudad(false), 4000);
+  };
+
+  useEffect(() => {
+    const t = setTimeout(() => { if (ciudades.length === 0) irACiudadRojo(); }, 800);
+    return () => clearTimeout(t);
+  }, []);
+
   useEffect(() => {
     try {
       const mc = JSON.parse(localStorage.getItem("farmacerca_ciudades") || "[]");
@@ -44,14 +57,8 @@ export default function Home() {
       if (Array.isArray(mp)) setMemoriaProductos(mp);
     } catch (e) {}
   }, []);
-
-  // Guardar memoria cuando cambian
-  useEffect(() => {
-    if (memoriaCiudades.length > 0) localStorage.setItem("farmacerca_ciudades", JSON.stringify(memoriaCiudades));
-  }, [memoriaCiudades]);
-  useEffect(() => {
-    if (memoriaProductos.length > 0) localStorage.setItem("farmacerca_productos", JSON.stringify(memoriaProductos));
-  }, [memoriaProductos]);
+  useEffect(() => { if (memoriaCiudades.length > 0) localStorage.setItem("farmacerca_ciudades", JSON.stringify(memoriaCiudades)); }, [memoriaCiudades]);
+  useEffect(() => { if (memoriaProductos.length > 0) localStorage.setItem("farmacerca_productos", JSON.stringify(memoriaProductos)); }, [memoriaProductos]);
 
   useEffect(() => {
     const cargar = async () => {
@@ -69,22 +76,29 @@ export default function Home() {
     if (c && !ciudades.includes(c)) setCiudades([...ciudades, c]);
     if (c && !memoriaCiudades.includes(c)) setMemoriaCiudades([c, ...memoriaCiudades].slice(0, 10));
     setCiudadInput("");
+    setAbiertoCiudad(false);
+    setResaltarCiudad(false);
   };
-
   const anadirProducto = (valor?: string) => {
     const p = (valor || producto).trim();
     if (!p) return;
     setLista([...lista, p]);
     if (!memoriaProductos.includes(p)) setMemoriaProductos([p, ...memoriaProductos].slice(0, 10));
     setProducto("");
+    irACiudadRojo();
   };
 
-  // IA + MEMORIA - CIUDAD
-  const sugerenciasCiudad = ciudadInput.trim()
-    ? [...memoriaCiudades, ...CIUDADES_CONOCIDAS].filter((c, idx, arr) => arr.indexOf(c) === idx).filter((c) => seParece(ciudadInput, c)).filter((c) => !ciudades.includes(c)).slice(0, 5)
-    : memoriaCiudades.filter((c) => !ciudades.includes(c)).slice(0, 3);
+  const intentarEscribirProducto = () => {
+    if (ciudades.length === 0) {
+      irACiudadRojo();
+      refProducto.current?.blur();
+    }
+  };
 
-  // IA + MEMORIA - PRODUCTO
+  const ciudadesFiltradas = ciudadInput.trim()
+    ? [...memoriaCiudades, ...CIUDADES_CONOCIDAS].filter((c, idx, arr) => arr.indexOf(c) === idx).filter((c) => seParece(ciudadInput, c)).filter((c) => !ciudades.includes(c))
+    : [...memoriaCiudades, ...CIUDADES_CONOCIDAS].filter((c, idx, arr) => arr.indexOf(c) === idx).filter((c) => !ciudades.includes(c));
+
   const sugerenciasProducto = producto.trim()
     ? [...memoriaProductos, ...PRODUCTOS_CONOCIDOS].filter((p, idx, arr) => arr.indexOf(p) === idx).filter((p) => seParece(producto, p)).slice(0, 5)
     : memoriaProductos.slice(0, 3);
@@ -102,7 +116,7 @@ export default function Home() {
     <main className="min-h-screen bg-white pb-8">
       <div className="max-w-md mx-auto px-4 pt-2">
 
-        {/* LOGO */}
+        {/* TU LOGO */}
         <div className="flex items-start gap-2 justify-center mb-3">
           <div className="relative w-14 h-14 shrink-0">
             <div className="w-14 h-14 bg-[#00c853] rounded-full flex items-center justify-center">
@@ -141,58 +155,57 @@ export default function Home() {
           </button>
         </div>
 
-        {/* 1º ELIGE - COMO AL PRINCIPIO + IA CON MEMORIA */}
-        <h2 className="text-[22px] font-medium mb-2">1º Elige tu ciudad o pedanía:</h2>
-        <div className="border-2 border-[#00c853] rounded-full flex items-center gap-2 px-3 py-2.5 mb-2">
-          <span className="text-[22px]">📌</span>
-          <input
-            value={ciudadInput}
-            onChange={(e) => setCiudadInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") anadirCiudad(); }}
-            placeholder="Escribe tu ciudad o pedanía:"
-            className="flex-1 outline-none text-[19px] placeholder:text-[#555]"
-          />
-          <span className="text-[#00c853] text-xl">▼</span>
+        {/* 1º ELIGE - COMO ANTES, SE PONE EN ROJO */}
+        <div ref={refCiudad} className={`rounded-2xl p-2 -mx-2 transition-all ${resaltarCiudad ? "bg-[#ffe0e0] ring-4 ring-red-500" : ""}`}>
+          <h2 className="text-[22px] font-medium mb-2">1º Elige tu ciudad o pedanía:</h2>
+          <div className="relative">
+            <div className={`border-2 rounded-full flex items-center gap-2 px-3 py-2.5 mb-1 ${resaltarCiudad ? "border-red-500 bg-red-50" : "border-[#00c853] bg-white"}`} onClick={() => setAbiertoCiudad(!abiertoCiudad)}>
+              <span className="text-[22px]">📌</span>
+              <input value={ciudadInput} onChange={(e) => { setCiudadInput(e.target.value); setAbiertoCiudad(true); }} onFocus={() => setAbiertoCiudad(true)} placeholder="Escribe tu ciudad o pedanía:" className={`flex-1 outline-none text-[19px] placeholder:text-[#555] ${resaltarCiudad ? "bg-red-50" : "bg-white"}`} />
+              <span className={`${resaltarCiudad ? "text-red-500" : "text-[#00c853]"} text-xl`}>{abiertoCiudad ? "▲" : "▼"}</span>
+            </div>
+            {abiertoCiudad && (
+              <div className="absolute left-0 right-0 top-full bg-white border rounded-2xl shadow-lg z-20 max-h-[260px] overflow-y-auto">
+                {memoriaCiudades.length > 0 && !ciudadInput.trim() && (<p className="text-[12px] text-gray-500 px-3 pt-2">🕑 Últimas que pusiste:</p>)}
+                {ciudadesFiltradas.length === 0 && (<p className="px-3 py-3 text-[15px] text-gray-500">✨ IA: No lo encuentro tal cual, prueba con otra forma, que yo lo intuyo.</p>)}
+                {ciudadesFiltradas.map((c) => (
+                  <button key={c} onClick={() => anadirCiudad(c)} className="w-full text-left px-4 py-2.5 text-[18px] border-t hover:bg-green-50 flex items-center justify-between">
+                    <span>📍 {c}</span>
+                    {memoriaCiudades.includes(c) && <span className="text-[12px] text-gray-400">🕑</span>}
+                  </button>
+                ))}
+                {ciudadInput.trim() && !ciudadesFiltradas.includes(ciudadInput.trim()) && (
+                  <button onClick={() => anadirCiudad()} className="w-full text-left px-4 py-2.5 text-[16px] border-t bg-green-50 font-medium">✨ Usar: “{ciudadInput.trim()}”</button>
+                )}
+              </div>
+            )}
+          </div>
+          <button onClick={() => anadirCiudad()} className={`w-full rounded-xl p-3 font-bold text-[18px] mb-2 mt-1 ${resaltarCiudad ? "bg-red-500" : "bg-[#00c853]"} text-white`}>Buscar</button>
+          {ciudades.map((c, i) => (
+            <div key={i} className="bg-[#f2f8f2] rounded-xl flex items-center justify-between px-4 py-2 mb-2">
+              <span className="text-[18px]">📍 {i + 1}. {c}</span>
+              <button onClick={() => setCiudades(ciudades.filter((_, idx) => idx !== i))} className="text-red-500 text-[24px] font-bold">✕</button>
+            </div>
+          ))}
+          {ciudades.length === 0 ? (<p className="text-[14px] text-gray-500 mb-1">📍 Málaga, Andalucía</p>) : (<button onClick={() => { setCiudadInput(""); setAbiertoCiudad(true); }} className="w-full text-center text-[14px] text-[#00a651] font-medium mb-1">+ Añadir otra ciudad o pedanía</button>)}
+          {resaltarCiudad && (<p className="text-center text-[14px] text-red-600 font-bold">👆 Primero elige tu ciudad o pedanía</p>)}
         </div>
 
-        {sugerenciasCiudad.length > 0 && (
-          <div className="bg-white border rounded-xl shadow mb-2 overflow-hidden">
-            <p className="text-[12px] text-gray-500 px-3 pt-2">✨ IA - {ciudadInput.trim() ? "¿Querías decir...?" : "🕑 Últimas que pusiste:"}</p>
-            {sugerenciasCiudad.map((s) => (
-              <button key={s} onClick={() => anadirCiudad(s)} className="w-full text-left px-3 py-2 text-[17px] hover:bg-green-50 border-t">✨ {s}</button>
-            ))}
-          </div>
-        )}
-
-        <button onClick={() => anadirCiudad()} className="w-full bg-[#00c853] text-white rounded-xl p-3 font-bold text-[18px] mb-2">Buscar</button>
-
-        {ciudades.map((c, i) => (
-          <div key={i} className="bg-[#f2f8f2] rounded-xl flex items-center justify-between px-4 py-2 mb-2">
-            <span className="text-[18px]">📍 {i + 1}. {c}</span>
-            <button onClick={() => setCiudades(ciudades.filter((_, idx) => idx !== i))} className="text-red-500 text-[24px] font-bold">✕</button>
-          </div>
-        ))}
-        {ciudades.length === 0 ? (
-          <p className="text-[14px] text-gray-500 mb-3">📍 Málaga, Andalucía</p>
-        ) : (
-          <button onClick={() => setCiudadInput("")} className="w-full text-center text-[14px] text-[#00a651] font-medium mb-3">+ Añadir otra ciudad o pedanía</button>
-        )}
-
-        {/* LLAMAR */}
-        <div className="flex items-center gap-3 mb-3">
+        {/* NUEVO: LLAMAR PARA CONSULTAR */}
+        <div className="flex items-center gap-3 mb-3 mt-2">
           <span className="w-9 h-9 rounded-full border-2 border-black flex items-center justify-center shrink-0">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="#2563eb"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
           </span>
           <h2 className="text-[22px] font-medium">Llamar para consultar</h2>
         </div>
 
-        <button onClick={() => setMostrarLista(!mostrarLista)} className="w-full border rounded-2xl flex items-center gap-3 px-3 py-2.5 mb-3">
-          <span className="text-black text-[22px] leading-none">☰</span>
-          <span className="flex-1 text-left text-[20px] text-[#444]">Lista de farmacias</span>
-          <span className="text-black text-[12px]">{mostrarLista ? "▲" : "▼"}</span>
+        <button onClick={() => { if (ciudades.length === 0) { irACiudadRojo(); return; } setMostrarFarmacias(!mostrarFarmacias); }} className="w-full border rounded-2xl flex items-center gap-3 px-3 py-2.5 mb-3">
+          <span className="text-[#00c853] text-[28px] font-bold">+</span>
+          <span className="flex-1 text-left text-[20px] text-[#444]">Farmacias</span>
+          <span className="text-[#00c853] text-xl">{mostrarFarmacias ? "▲" : "▼"}</span>
         </button>
 
-        {mostrarLista && (
+        {mostrarFarmacias && (
           <div className="mb-3">
             {ciudades.length === 0 ? (
               <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-center text-[15px]">👆 Primero elige tu ciudad o pedanía arriba para ver sus farmacias.</div>
@@ -216,16 +229,15 @@ export default function Home() {
           </div>
         )}
 
-        {/* CHATS - CON IA + MEMORIA */}
+        {/* CHATS - COMO ANTES */}
         <div className="flex items-center gap-2 mb-2">
-          <span className="w-9 h-9 rounded-full border-2 border-black flex items-center justify-center text-[16px] shrink-0">•••</span>
+          <span className="text-[28px]">💬</span>
           <h2 className="text-[22px] font-medium">Chats de consultas</h2>
         </div>
-
         <div className="border rounded-2xl flex items-center gap-1.5 px-2.5 py-1.5 mb-1 overflow-hidden">
           <span className="text-[20px] shrink-0">🔍</span>
-          <input value={producto} onChange={(e) => setProducto(e.target.value)} placeholder="Escribe el producto" className="flex-1 min-w-0 outline-none text-[17px] placeholder:text-[#555]" />
-          <button className="bg-[#e8e8e8] rounded-xl w-9 h-9 flex items-center justify-center text-[22px] shrink-0">+</button>
+          <input ref={refProducto} value={producto} onFocus={intentarEscribirProducto} onChange={(e) => setProducto(e.target.value)} placeholder="Escribe el producto" className="flex-1 min-w-0 outline-none text-[17px] placeholder:text-[#555]" />
+          <button onClick={intentarEscribirProducto} className="bg-[#e8e8e8] rounded-xl w-9 h-9 flex items-center justify-center text-[22px] shrink-0">+</button>
           <button onClick={() => anadirProducto()} className="bg-[#00c853] text-white rounded-xl px-3 py-2 text-[17px] font-medium shrink-0">Listo</button>
         </div>
         {sugerenciasProducto.length > 0 && (
@@ -234,7 +246,6 @@ export default function Home() {
             {sugerenciasProducto.map((s) => (<button key={s} onClick={() => { setProducto(s); }} className="w-full text-left px-3 py-2 text-[17px] hover:bg-green-50 border-t">✨ {s}</button>))}
           </div>
         )}
-
         {lista.map((item, i) => (
           <div key={i} className="bg-[#f2f8f2] rounded-xl flex items-center justify-between px-4 py-2 mb-4">
             <span className="text-[20px]">{i + 1}. {item}</span>
@@ -242,13 +253,13 @@ export default function Home() {
           </div>
         ))}
 
-        {/* FARMACIAS DE GUARDIA / CERCANAS */}
+        {/* GUARDIA / CERCANAS */}
         <div className="grid grid-cols-2 gap-3 mb-4">
-          <button className="bg-[#dbeeff] border-2 border-[#3b9eff] rounded-2xl p-3 text-center">
+          <button onClick={intentarEscribirProducto} className="bg-[#dbeeff] border-2 border-[#3b9eff] rounded-2xl p-3 text-center">
             <p className="text-[19px] font-medium leading-tight">🌙 Farmacias de<br/>guardia</p>
             <p className="text-[16px] leading-tight mt-1">Solo guardias de hoy en Maps</p>
           </button>
-          <button className="bg-[#e6f9ec] border-2 border-[#00c853] rounded-2xl p-3 text-center">
+          <button onClick={intentarEscribirProducto} className="bg-[#e6f9ec] border-2 border-[#00c853] rounded-2xl p-3 text-center">
             <p className="text-[19px] font-medium leading-tight">Farmacias cercanas</p>
             <p className="text-[16px] leading-tight mt-1">Cerca de ti en Maps</p>
             <p className="text-[28px]">📍</p>
@@ -258,12 +269,10 @@ export default function Home() {
         {/* CONTACTO */}
         <h2 className="text-[22px] font-medium">Contacto Farmacerca24h:</h2>
         <div className="h-[2px] bg-[#00c853] w-full mb-3"></div>
-
         <div className="grid grid-cols-2 gap-3">
           <button className="bg-[#00c853] text-white rounded-2xl py-3.5 text-[20px] font-medium">← Volver al inicio</button>
           <button className="border-2 border-[#00c853] text-[#00a651] rounded-2xl py-3.5 text-[20px] font-medium">← Atrás</button>
         </div>
-
       </div>
     </main>
   );
