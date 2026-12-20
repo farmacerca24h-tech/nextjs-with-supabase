@@ -110,7 +110,6 @@ export default function Page() {
   const estiloCaja: React.CSSProperties = { background: "#fff", border: "1.5px solid #e5e7eb", borderRadius: 12, padding: "14px 6px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, cursor: "pointer", textAlign: "center" };
   const numeroConsulta = (idx: number) => `#${1024 - idx}`;
   const emailDeFarmacia = (nombre: string) => { const base = normalizar(nombre).replace("farmacia", "").trim().split(" ")[0] || "farmacia"; return `${base}@farmacerca.es`; };
-  // MODO PRUEBA: todos los teléfonos son 634 467 345, nunca el de la farmacia real
   const telefonoDeFarmacia = (idx: number) => { return "634 467 345"; };
   const distanciaDeFarmacia = (idx: number) => { const lista = ["0,4 Km", "1,1 Km", "2,6 Km"]; return lista[idx % lista.length]; };
   const estadoDeFarmacia = (f: string[]) => { if (modoSoloGuardia) return { texto: `Guardia - ${f[3] || "Hasta 9:00"}`, color: "#16a34a" }; if (festivo) return { texto: "Guardia - Hasta 9:00", color: "#16a34a" }; if (diurno) return { texto: `Abierta - ${f[3] || "8:00 - 21:30"}`, color: "#16a34a" }; return { texto: "Cerrada", color: "#ef4444" }; };
@@ -169,7 +168,7 @@ export default function Page() {
                 {!localidad ? <p style={{ fontSize: 14, textAlign: "center", margin: "10px 0 2px" }}>👆 Primero elige tu ciudad o pedanía arriba.</p> : (
                   <>
                     <p style={{ fontSize: 12, color: "#666", margin: "8px 0 6px" }}>{farmaciasFiltradasBusqueda.length} farmacias en {localidad} - {seleccionadasLista.length} seleccionadas</p>
-                    <p style={{ fontSize: 11, color: "#999", textAlign: "center", margin: "0 0 6px" }}>⚠️ MODO PRUEBA - Todos los teléfonos llaman a tu número 634467345. Los reales están a salvo.</p>
+                    <p style={{ fontSize: 11, color: "#999", textAlign: "center", margin: "0 0 6px" }}>⚠️ MODO PRUEBA - Todos los teléfonos llaman a tu número 634467345.</p>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 420, overflowY: "auto" }}>
                       {farmaciasFiltradasBusqueda.map((f, idx) => { const checked = seleccionadas.includes(f[4]); const est = estadoDeFarmacia(f); return (
                         <div key={f[4]} onClick={() => toggleFarmacia(f[4])} style={{ borderBottom: "1px solid #e5e7eb", padding: "6px 0 8px", display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
@@ -180,8 +179,8 @@ export default function Page() {
                             <span style={{ fontSize: 11, color: "#666", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f[2]}</span>
                           </div>
                           <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-end", minWidth: 110 }}>
-                            <a href={`tel:${TELEFONO_PRUEBA}`} onClick={(e) => e.stopPropagation()} style={{ background: "#00bfa6", color: "#fff", padding: "8px 8px", borderRadius: 8, fontSize: 12, fontWeight: "bold", textDecoration: "none", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 4 }}>📞 {telefonoDeFarmacia(idx)}</a>
-                            <a href={`mailto:${emailDeFarmacia(f[0])}?subject=${encodeURIComponent("Consulta FarmaCerca 24h - " + f[0])}`} onClick={(e) => e.stopPropagation()} style={{ fontSize: 11, color: "#111", textDecoration: "underline", display: "flex", alignItems: "center", gap: 3, wordBreak: "break-all", lineHeight: 1.2, textAlign: "right" }}>✉️ {emailDeFarmacia(f[0])}</a>
+                            <a href={`tel:${TELEFONO_PRUEBA}`} onClick={(e) => e.stopPropagation()} style={{ background: "transparent", color: "#000", border: "1.5px solid #00bfa6", padding: "8px 8px", borderRadius: 8, fontSize: 12, fontWeight: "bold", textDecoration: "none", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 4 }}>📞 {telefonoDeFarmacia(idx)}</a>
+                            <a href={`mailto:${emailDeFarmacia(f[0])}?subject=${encodeURIComponent("Consulta FarmaCerca 24h - " + f[0])}`} onClick={(e) => e.stopPropagation()} style={{ fontSize: 11, color: "#111", textDecoration: "none", display: "flex", alignItems: "center", gap: 3, wordBreak: "break-all", lineHeight: 1.2, textAlign: "right" }}>✉️ {emailDeFarmacia(f[0])}</a>
                           </div>
                         </div>
                       ); })}
