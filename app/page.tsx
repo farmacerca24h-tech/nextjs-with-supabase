@@ -178,9 +178,9 @@ export default function Page() {
                             <span style={{ fontSize: 13, display: "flex", alignItems: "center", gap: 5 }}><span style={{ width: 9, height: 9, background: est.color, borderRadius: "50%", display: "inline-block" }}></span>{est.texto}</span>
                             <span style={{ fontSize: 11, color: "#666", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f[2]}</span>
                           </div>
-                          <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-end", minWidth: 110 }}>
-                            <a href={`tel:${TELEFONO_PRUEBA}`} onClick={(e) => e.stopPropagation()} style={{ background: "transparent", color: "#000", border: "1.5px solid #00bfa6", padding: "8px 8px", borderRadius: 8, fontSize: 12, fontWeight: "bold", textDecoration: "none", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 4 }}>📞 {telefonoDeFarmacia(idx)}</a>
-                            <a href={`mailto:${emailDeFarmacia(f[0])}?subject=${encodeURIComponent("Consulta FarmaCerca 24h - " + f[0])}`} onClick={(e) => e.stopPropagation()} style={{ fontSize: 11, color: "#111", textDecoration: "none", display: "flex", alignItems: "center", gap: 3, wordBreak: "break-all", lineHeight: 1.2, textAlign: "right" }}>✉️ {emailDeFarmacia(f[0])}</a>
+                          <div style={{ display: "flex", flexDirection: "column", gap: 3, alignItems: "flex-end", minWidth: 110, marginTop: -4 }}>
+                            <a href={`tel:${TELEFONO_PRUEBA}`} onClick={(e) => e.stopPropagation()} style={{ background: "transparent", color: "#000", border: "1.5px solid #00bfa6", padding: "5px 6px", borderRadius: 8, fontSize: 11, fontWeight: "bold", textDecoration: "none", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 4 }}>📞 {telefonoDeFarmacia(idx)}</a>
+                            <a href={`mailto:${emailDeFarmacia(f[0])}?subject=${encodeURIComponent("Consulta FarmaCerca 24h - " + f[0])}`} onClick={(e) => e.stopPropagation()} style={{ background: "transparent", color: "#000", border: "1.5px solid #0f766e", padding: "5px 6px", borderRadius: 8, fontSize: 11, fontWeight: "bold", textDecoration: "none", display: "flex", alignItems: "center", gap: 3, wordBreak: "break-all", lineHeight: 1.2, textAlign: "right" }}>✉️ {emailDeFarmacia(f[0])}</a>
                           </div>
                         </div>
                       ); })}
