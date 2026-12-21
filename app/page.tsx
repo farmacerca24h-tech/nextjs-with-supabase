@@ -47,6 +47,7 @@ export default function Page() {
   const [urlActual, setUrlActual] = useState("");
   const [busquedaFarmacia, setBusquedaFarmacia] = useState("");
   const [busquedaConsulta, setBusquedaConsulta] = useState("");
+  const [distrito, setDistrito] = useState("");
   const [mostrarLista, setMostrarLista] = useState(true);
   const [mostrarBuscador, setMostrarBuscador] = useState(true);
   const [mostrarBuscadorRespuestas, setMostrarBuscadorRespuestas] = useState(true);
@@ -63,8 +64,9 @@ export default function Page() {
   useEffect(() => { try { localStorage.setItem("farmacerca_productos", JSON.stringify(productos)); } catch (e) {} }, [productos]);
   useEffect(() => { try { localStorage.setItem("farmacerca_busquedas", JSON.stringify(busquedasGuardadas)); } catch (e) {} }, [busquedasGuardadas]);
   useEffect(() => { try { localStorage.setItem("farmacerca_llamadas", JSON.stringify(resultadosLlamada)); } catch (e) {} }, [resultadosLlamada]);
-  useEffect(() => { setPaginaFarmacia(0); }, [busquedaFarmacia, localidad]);
-  useEffect(() => { setPaginaConsulta(0); }, [busquedaConsulta, localidad]);
+  useEffect(() => { setPaginaFarmacia(0); }, [busquedaFarmacia, localidad, distrito]);
+  useEffect(() => { setPaginaConsulta(0); }, [busquedaConsulta, localidad, distrito]);
+  useEffect(() => { setDistrito(""); }, [localidad]);
   useEffect(() => {
     const cargarDatos = async () => {
       const fechaActiva = getFechaGuardiaActivaMadrid();
@@ -96,12 +98,20 @@ export default function Page() {
   const listaActiva = modoSoloGuardia ? guardiasLista : farmaciasLista;
   const localidades = Array.from(new Set([...farmaciasLista.map((f) => f[1]), ...guardiasLista.map((g) => g[1])])).sort();
   const horario = [diurno ? "Diurno" : "", guardia ? "De guardia" : "", festivo ? "Festivo" : ""].filter(Boolean).join(", ") || "Diurno";
-  const filtradas = listaActiva.filter((f) => !localidad || f[1] === localidad);
+  const filtradasCiudad = listaActiva.filter((f) => !localidad || f[1] === localidad);
+  const distritos = Array.from(new Set(filtradasCiudad.map((f) => f[5]).filter(Boolean))).sort();
+  const esCiudadGrande = !!localidad && distritos.length > 1 && filtradasCiudad.length >= 20;
+  const filtradas = filtradasCiudad.filter((f) => !esCiudadGrande || !distrito || f[5] === distrito);
   const tres = filtradas;
   const ciudadYaElegida = localidad !== "" && busquedaCiudad === localidad;
   const sugerencias = ciudadYaElegida ? localidades : busquedaCiudad.trim() === "" ? localidades : localidades.filter((l) => normalizar(l).includes(normalizar(busquedaCiudad)));
-  const farmaciasFiltradasBusqueda = filtradas.filter((f) => !busquedaFarmacia.trim() || normalizar(f[0] + " " + f[2] + " " + f[1] + " " + (f[5] || "")).includes(normalizar(busquedaFarmacia))).sort((a, b) => localidad === "Málaga" ? (a[5] || "").localeCompare(b[5] || "") || a[0].localeCompare(b[0]) : a[0].localeCompare(b[0]));
+  const ordenarFarmacias = (lista: string[][]) => [...lista].sort((a, b) => localidad === "Málaga" ? (a[5] || "").localeCompare(b[5] || "") || a[0].localeCompare(b[0]) : a[0].localeCompare(b[0]));
+  const farmaciasDistrito = ordenarFarmacias(filtradas);
+  const farmaciasFiltradasBusqueda = ordenarFarmacias(filtradas.filter((f) => !busquedaFarmacia.trim() || normalizar(f[0] + " " + f[2] + " " + f[1] + " " + (f[5] || "")).includes(normalizar(busquedaFarmacia))));
+  const consultasDistrito = filtradas;
   const consultasFiltradas = filtradas.filter((f) => !busquedaConsulta.trim() || normalizar(f[0] + " " + f[2] + " " + f[1] + " " + (f[5] || "") + " " + productos.join(" ")).includes(normalizar(busquedaConsulta)));
+  const listaAutomaticaFarmacia = busquedaFarmacia.trim().length >= 2 ? farmaciasDistrito.filter((f) => normalizar(f[0] + " " + f[2] + " " + (f[5] || "")).includes(normalizar(busquedaFarmacia))).slice(0, 5) : [];
+  const listaAutomaticaConsulta = busquedaConsulta.trim().length >= 2 ? consultasDistrito.filter((f) => normalizar(f[0] + " " + f[2] + " " + (f[5] || "") + " " + productos.join(" ")).includes(normalizar(busquedaConsulta))).slice(0, 5) : [];
   const elegirCiudad = (ciudad: string) => { setLocalidad(ciudad); setBusquedaCiudad(ciudad); setMostrarSugerencias(false); setErrorCiudad(false); setEnviadasA([]); setTerminado(false); setSeleccionadas([]); };
   const pedirCiudad = () => { if (!localidad) { setErrorCiudad(true); setMostrarSugerencias(true); setTimeout(() => setErrorCiudad(false), 3000); return false; } setErrorCiudad(false); return true; };
   const quitarFarmacia = (key: string) => { setSeleccionadas(seleccionadas.filter((x) => x !== key)); };
@@ -138,13 +148,34 @@ export default function Page() {
   const tocarInicioConsulta = (e: React.PointerEvent) => { if ((e.target as HTMLElement).closest("button, a, input, select")) return; setInicioToqueConsulta(e.clientX); };
   const tocarFinConsulta = (e: React.PointerEvent) => { if (inicioToqueConsulta === null) return; const distancia = e.clientX - inicioToqueConsulta; if (distancia < -55) siguienteConsulta(); if (distancia > 55) anteriorConsulta(); setInicioToqueConsulta(null); };
   const direccionLimpia = (f: string[]) => { if (!f[5]) return f[2]; if (normalizar(f[2]).includes(normalizar(f[5]))) return f[2]; return `${f[2]} - ${f[5]}`; };
-  const renderBuscador = (valor: string, cambiar: (v: string) => void, placeholder: string, alBuscar: () => void) => (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, border: "1.5px solid #d1d5db", borderRadius: 10, padding: "4px 4px 4px 10px", background: "#f9fafb", margin: "10px auto 0", width: "100%", boxSizing: "border-box" }}>
-      <span style={{ fontSize: 16 }}>🔍</span>
-      <input value={valor} onChange={(e) => cambiar(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") alBuscar(); }} onFocus={() => { if (!localidad) pedirCiudad(); }} placeholder={placeholder} style={{ flex: 1, minWidth: 0, padding: "9px 0", border: "none", background: "transparent", outline: "none", fontSize: 13, color: "#111", textAlign: "left" }} />
-      {valor && <button onClick={() => cambiar("")} style={{ background: "none", border: "none", fontSize: 13, cursor: "pointer", padding: "4px 2px" }}>❌</button>}
-      <button onClick={() => { if (!pedirCiudad()) return; window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("farmacias en " + localidad)}`, "_blank"); }} style={{ background: "#fff", border: "1.5px solid #00bfa6", borderRadius: 8, padding: "7px 8px", fontSize: 15 }}>📍</button>
-      <button onClick={() => { if (!pedirCiudad()) return; alBuscar(); }} style={{ background: "#00bfa6", color: "#fff", border: "none", padding: "10px 14px", borderRadius: 8, fontWeight: "bold", fontSize: 14 }}>Buscar</button>
+  const renderDistrito = () => esCiudadGrande ? (
+    <div style={{ display: "flex", alignItems: "center", gap: 6, border: "1.5px solid #00bfa6", borderRadius: 10, padding: "4px 10px", background: "#f0fdfa", margin: "10px auto 0", width: "100%", boxSizing: "border-box" }}>
+      <span style={{ fontSize: 15 }}>📍</span>
+      <select value={distrito} onChange={(e) => setDistrito(e.target.value)} style={{ flex: 1, minWidth: 0, padding: "9px 0", border: "none", background: "transparent", outline: "none", fontSize: 14, fontWeight: "bold", color: "#0f766e" }}>
+        <option value="">Todos los distritos</option>
+        {distritos.map((d) => (<option key={d} value={d}>{d} ({filtradasCiudad.filter((f) => f[5] === d).length})</option>))}
+      </select>
+    </div>
+  ) : null;
+  const renderBuscador = (valor: string, cambiar: (v: string) => void, placeholder: string, alBuscar: () => void, listaAutomatica: string[][], alElegir: (f: string[]) => void) => (
+    <div style={{ position: "relative", width: "100%" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, border: "1.5px solid #d1d5db", borderRadius: 10, padding: "4px 4px 4px 10px", background: "#f9fafb", margin: "10px auto 0", width: "100%", boxSizing: "border-box" }}>
+        <span style={{ fontSize: 16 }}>🔍</span>
+        <input value={valor} onChange={(e) => cambiar(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") alBuscar(); }} onFocus={() => { if (!localidad) pedirCiudad(); }} placeholder={placeholder} style={{ flex: 1, minWidth: 0, padding: "9px 0", border: "none", background: "transparent", outline: "none", fontSize: 13, color: "#111", textAlign: "left" }} />
+        {valor && <button onClick={() => cambiar("")} style={{ background: "none", border: "none", fontSize: 13, cursor: "pointer", padding: "4px 2px" }}>❌</button>}
+        <button onClick={() => { if (!pedirCiudad()) return; window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("farmacias en " + localidad)}`, "_blank"); }} style={{ background: "#fff", border: "1.5px solid #00bfa6", borderRadius: 8, padding: "7px 8px", fontSize: 15 }}>📍</button>
+        <button onClick={() => { if (!pedirCiudad()) return; alBuscar(); }} style={{ background: "#00bfa6", color: "#fff", border: "none", padding: "10px 14px", borderRadius: 8, fontWeight: "bold", fontSize: 14 }}>Buscar</button>
+      </div>
+      {listaAutomatica.length > 0 && (
+        <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#fff", border: "1.5px solid #00bfa6", borderTop: "none", borderRadius: "0 0 10px 10px", zIndex: 30, overflow: "hidden", boxShadow: "0 6px 14px rgba(0,0,0,0.12)" }}>
+          {listaAutomatica.map((f) => (
+            <div key={f[4]} onClick={() => alElegir(f)} style={{ padding: "10px 12px", borderBottom: "1px solid #eee", cursor: "pointer", fontSize: 13 }}>
+              <b style={{ display: "block" }}>{f[0]}</b>
+              <span style={{ color: "#666", fontSize: 12 }}>{direccionLimpia(f)}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
   const renderFarmacia = (f: string[], idx: number) => { const est = estadoDeFarmacia(f); return (
@@ -244,7 +275,8 @@ export default function Page() {
               <>
                 {mostrarBuscador && (
                   <>
-                    {renderBuscador(busquedaFarmacia, setBusquedaFarmacia, "Farmacia, dirección o distrito", guardarBusqueda)}
+                    {renderDistrito()}
+                    {renderBuscador(busquedaFarmacia, setBusquedaFarmacia, "Farmacia, dirección o distrito", guardarBusqueda, listaAutomaticaFarmacia, (f) => { setBusquedaFarmacia(""); setPaginaFarmacia(Math.max(0, farmaciasDistrito.findIndex((x) => x[4] === f[4]))); })}
                     {busquedasGuardadas.length > 0 && (
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center", marginTop: 8 }}>
                         {busquedasGuardadas.map((b) => (
@@ -303,7 +335,7 @@ export default function Page() {
             </div>
             {mostrarRespuestas && (
               <>
-                {mostrarBuscadorRespuestas && renderBuscador(busquedaConsulta, setBusquedaConsulta, "Farmacia, producto o consulta", () => {})}
+                {mostrarBuscadorRespuestas && (<>{renderDistrito()}{renderBuscador(busquedaConsulta, setBusquedaConsulta, "Farmacia, producto o consulta", () => {}, listaAutomaticaConsulta, (f) => { setBusquedaConsulta(""); setPaginaConsulta(Math.max(0, consultasDistrito.findIndex((x) => x[4] === f[4]))); })}</>)}
                 {!localidad ? <p style={{ fontSize: 13, textAlign: "center", margin: "12px 0 6px" }}>👆 Primero elige tu ciudad o pedanía arriba.</p> : (
                   <>
                     {consultasFiltradas.length === 0 && <p style={{ fontSize: 13, color: "#666", textAlign: "center", margin: "12px 0 6px" }}>No hay consultas.</p>}
