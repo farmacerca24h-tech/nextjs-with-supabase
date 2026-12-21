@@ -28,6 +28,7 @@ export default function Page() {
   const [localidad, setLocalidad] = useState("");
   const [busquedaCiudad, setBusquedaCiudad] = useState("");
   const [mostrarSugerencias, setMostrarSugerencias] = useState(false);
+  const [listasCerradas, setListasCerradas] = useState(false);
   const [diurno, setDiurno] = useState(true);
   const [guardia, setGuardia] = useState(false);
   const [festivo, setFestivo] = useState(false);
@@ -60,13 +61,27 @@ export default function Page() {
   const [resultadosLlamada, setResultadosLlamada] = useState<{ [key: string]: string }>({});
   const [busquedasGuardadas, setBusquedasGuardadas] = useState<string[]>([]);
   useEffect(() => { try { setUrlActual(window.location.href); } catch (e) {} }, []);
-  useEffect(() => { try { const g = localStorage.getItem("farmacerca_productos"); if (g) setProductos(JSON.parse(g)); const b = localStorage.getItem("farmacerca_busquedas"); if (b) setBusquedasGuardadas(JSON.parse(b)); const r = localStorage.getItem("farmacerca_llamadas"); if (r) setResultadosLlamada(JSON.parse(r)); } catch (e) {} }, []);
+  useEffect(() => { try { const g = localStorage.getItem("farmacerca_productos"); if (g) setProductos(JSON.parse(g)); const b = localStorage.getItem("farmacerca_busquedas"); if (b) setBusquedasGuardadas(JSON.parse(b)); const r = localStorage.getItem("farmacerca_llamadas"); if (r) setResultadosLlamada(JSON.parse(r)); const p = localStorage.getItem("farmacerca_llamada_pendiente"); if (p) setLlamadaPendiente(JSON.parse(p)); } catch (e) {} }, []);
+  useEffect(() => {
+    const mostrarAlVolver = () => { try { const p = localStorage.getItem("farmacerca_llamada_pendiente"); if (p) setLlamadaPendiente(JSON.parse(p)); } catch (e) {} };
+    const alCambiarVisibilidad = () => { if (document.visibilityState === "visible") mostrarAlVolver(); };
+    document.addEventListener("visibilitychange", alCambiarVisibilidad);
+    window.addEventListener("focus", mostrarAlVolver);
+    window.addEventListener("pageshow", mostrarAlVolver);
+    return () => { document.removeEventListener("visibilitychange", alCambiarVisibilidad); window.removeEventListener("focus", mostrarAlVolver); window.removeEventListener("pageshow", mostrarAlVolver); };
+  }, []);
+  const guardarLlamadaPendiente = (f: string[]) => { try { localStorage.setItem("farmacerca_llamada_pendiente", JSON.stringify(f)); } catch (e) {} };
+  const terminarLlamadaPendiente = (resultado: string) => { if (!llamadaPendiente) return; setResultadosLlamada({ ...resultadosLlamada, [llamadaPendiente[4]]: resultado }); try { localStorage.removeItem("farmacerca_llamada_pendiente"); } catch (e) {} setLlamadaPendiente(null); };
   useEffect(() => { try { localStorage.setItem("farmacerca_productos", JSON.stringify(productos)); } catch (e) {} }, [productos]);
   useEffect(() => { try { localStorage.setItem("farmacerca_busquedas", JSON.stringify(busquedasGuardadas)); } catch (e) {} }, [busquedasGuardadas]);
   useEffect(() => { try { localStorage.setItem("farmacerca_llamadas", JSON.stringify(resultadosLlamada)); } catch (e) {} }, [resultadosLlamada]);
-  useEffect(() => { setPaginaFarmacia(0); }, [busquedaFarmacia, localidad, distrito]);
-  useEffect(() => { setPaginaConsulta(0); }, [busquedaConsulta, localidad, distrito]);
+  useEffect(() => { setPaginaFarmacia(0); setPaginaConsulta(0); }, [localidad, distrito]);
   useEffect(() => { setDistrito(""); }, [localidad]);
+  useEffect(() => {
+    const cerrarAlBajar = () => { setMostrarSugerencias(false); setListasCerradas(true); };
+    window.addEventListener("scroll", cerrarAlBajar, { passive: true });
+    return () => window.removeEventListener("scroll", cerrarAlBajar);
+  }, []);
   useEffect(() => {
     const cargarDatos = async () => {
       const fechaActiva = getFechaGuardiaActivaMadrid();
@@ -110,8 +125,10 @@ export default function Page() {
   const farmaciasFiltradasBusqueda = ordenarFarmacias(filtradas.filter((f) => !busquedaFarmacia.trim() || normalizar(f[0] + " " + f[2] + " " + f[1] + " " + (f[5] || "")).includes(normalizar(busquedaFarmacia))));
   const consultasDistrito = filtradas;
   const consultasFiltradas = filtradas.filter((f) => !busquedaConsulta.trim() || normalizar(f[0] + " " + f[2] + " " + f[1] + " " + (f[5] || "") + " " + productos.join(" ")).includes(normalizar(busquedaConsulta)));
-  const listaAutomaticaFarmacia = busquedaFarmacia.trim().length >= 2 ? farmaciasDistrito.filter((f) => normalizar(f[0] + " " + f[2] + " " + (f[5] || "")).includes(normalizar(busquedaFarmacia))).slice(0, 5) : [];
-  const listaAutomaticaConsulta = busquedaConsulta.trim().length >= 2 ? consultasDistrito.filter((f) => normalizar(f[0] + " " + f[2] + " " + (f[5] || "") + " " + productos.join(" ")).includes(normalizar(busquedaConsulta))).slice(0, 5) : [];
+  const listaAutomaticaFarmacia = !listasCerradas && busquedaFarmacia.trim().length >= 2 ? farmaciasDistrito.filter((f) => normalizar(f[0] + " " + f[2] + " " + (f[5] || "")).includes(normalizar(busquedaFarmacia))).slice(0, 5) : [];
+  const listaAutomaticaConsulta = !listasCerradas && busquedaConsulta.trim().length >= 2 ? consultasDistrito.filter((f) => normalizar(f[0] + " " + f[2] + " " + (f[5] || "") + " " + productos.join(" ")).includes(normalizar(busquedaConsulta))).slice(0, 5) : [];
+  const cambiarBusquedaFarmacia = (v: string) => { setBusquedaFarmacia(v); setPaginaFarmacia(0); setListasCerradas(false); };
+  const cambiarBusquedaConsulta = (v: string) => { setBusquedaConsulta(v); setPaginaConsulta(0); setListasCerradas(false); };
   const elegirCiudad = (ciudad: string) => { setLocalidad(ciudad); setBusquedaCiudad(ciudad); setMostrarSugerencias(false); setErrorCiudad(false); setEnviadasA([]); setTerminado(false); setSeleccionadas([]); };
   const pedirCiudad = () => { if (!localidad) { setErrorCiudad(true); setMostrarSugerencias(true); setTimeout(() => setErrorCiudad(false), 3000); return false; } setErrorCiudad(false); return true; };
   const quitarFarmacia = (key: string) => { setSeleccionadas(seleccionadas.filter((x) => x !== key)); };
@@ -120,8 +137,6 @@ export default function Page() {
   const agregarProducto = () => { if (!pedirCiudad()) return; const limpio = texto.trim(); if (!limpio) return; if (productos.some((p) => normalizar(p) === normalizar(limpio))) { setErrorProducto("Ese producto ya lo has puesto, no se repite."); setTimeout(() => setErrorProducto(""), 3000); return; } if (!esProductoValido(limpio)) { setErrorProducto("Solo puedes escribir un producto de farmacia, por ejemplo: Paracetamol, Ibuprofeno, Synalar..."); setTimeout(() => setErrorProducto(""), 4000); return; } setErrorProducto(""); setProductos([...productos, limpio]); setTexto(""); setTerminado(false); };
   const consultarFarmacia = (f: string[]) => { if (!pedirCiudad()) return; setTerminado(false); if (!enviadasA.includes(f[4])) setEnviadasA([...enviadasA, f[4]]); };
   const contactoWhatsApp = (f: string[]) => { if (!pedirCiudad()) return; const textoPlano = `Hola ${f[0]}, soy cliente de FarmaCerca 24h de ${localidad || f[1]}. Horario: ${horario}. Necesito: ${productos.map((p, i) => `${i + 1}. ${p}`).join(", ") || texto.trim() || "Consulta general"}. ¿Lo tenéis en stock? Gracias. Contesta con: TENGO / NO TENGO / BAJO PEDIDO`; window.open(`https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent(textoPlano)}`, "_blank"); };
-  const buscarCercanas = () => { if (!pedirCiudad()) return; setGuardia(false); setDiurno(true); window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("farmacias en " + localidad)}`, "_blank"); };
-  const buscarGuardia = () => { if (!pedirCiudad()) return; setGuardia(true); setDiurno(false); window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("farmacia de guardia en " + localidad)}`, "_blank"); };
   const textoCompartir = "Mira FarmaCerca 24h, a un mensaje de ti. Consulta si tu farmacia tiene tu producto en stock y guarda el acceso directo en tu móvil: ";
   const abrirCompartir = () => { setMostrarCompartir(true); };
   const cerrarCompartir = () => { setMostrarCompartir(false); };
@@ -132,8 +147,10 @@ export default function Page() {
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&color=16a34a&data=${encodeURIComponent(urlActual || "https://farmacerca24h.es")}`;
   const rojoCiudad = errorCiudad && !localidad;
   const estiloCaja: React.CSSProperties = { background: "#fff", border: "1.5px solid #e5e7eb", borderRadius: 12, padding: "14px 6px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, cursor: "pointer", textAlign: "center" };
-  const filoIzquierda: React.CSSProperties = { position: "absolute", left: 0, top: 0, bottom: 0, width: 22, height: "100%", zIndex: 2, border: "none", background: "#00bfa6", color: "#fff", fontSize: 26, fontWeight: "bold", cursor: "pointer", padding: 0, borderRadius: "10px 0 0 10px", display: "flex", alignItems: "center", justifyContent: "center" };
-  const filoDerecha: React.CSSProperties = { position: "absolute", right: 0, top: 0, bottom: 0, width: 22, height: "100%", zIndex: 2, border: "none", background: "#00bfa6", color: "#fff", fontSize: 26, fontWeight: "bold", cursor: "pointer", padding: 0, borderRadius: "0 10px 10px 0", display: "flex", alignItems: "center", justifyContent: "center" };
+  const coloresFilo = ["#00bfa6", "#16a34a", "#0ea5e9", "#0f766e", "#22c55e", "#0369a1", "#14b8a6", "#15803d"];
+  const colorFilo = (pagina: number) => coloresFilo[pagina % coloresFilo.length];
+  const filoIzquierda: React.CSSProperties = { position: "absolute", left: 0, top: 0, bottom: 0, width: 22, height: "100%", zIndex: 2, border: "none", background: "#00bfa6", color: "#fff", fontSize: 26, fontWeight: "bold", cursor: "pointer", padding: 0, borderRadius: "10px 0 0 10px", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.25s" };
+  const filoDerecha: React.CSSProperties = { position: "absolute", right: 0, top: 0, bottom: 0, width: 22, height: "100%", zIndex: 2, border: "none", background: "#00bfa6", color: "#fff", fontSize: 26, fontWeight: "bold", cursor: "pointer", padding: 0, borderRadius: "0 10px 10px 0", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.25s" };
   const numeroConsulta = (idx: number) => `#${1024 - idx}`;
   const emailDeFarmacia = (nombre: string) => { const base = normalizar(nombre).replace("farmacia", "").trim().split(" ")[0] || "farmacia"; return `${base}@farmacerca.es`; };
   const distanciaDeFarmacia = (idx: number) => { const lista = ["0,4 Km", "1,1 Km", "2,6 Km"]; return lista[idx % lista.length]; };
@@ -149,7 +166,7 @@ export default function Page() {
   const tocarFinConsulta = (e: React.PointerEvent) => { if (inicioToqueConsulta === null) return; const distancia = e.clientX - inicioToqueConsulta; if (distancia < -55) siguienteConsulta(); if (distancia > 55) anteriorConsulta(); setInicioToqueConsulta(null); };
   const direccionLimpia = (f: string[]) => { if (!f[5]) return f[2]; if (normalizar(f[2]).includes(normalizar(f[5]))) return f[2]; return `${f[2]} - ${f[5]}`; };
   const renderDistrito = () => esCiudadGrande ? (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, border: "1.5px solid #00bfa6", borderRadius: 10, padding: "4px 10px", background: "#f0fdfa", margin: "10px auto 0", width: "100%", boxSizing: "border-box" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 6, border: "1.5px solid #00bfa6", borderRadius: 999, padding: "4px 14px", background: "#f0fdfa", margin: "8px auto 0", width: "100%", boxSizing: "border-box" }}>
       <span style={{ fontSize: 15 }}>📍</span>
       <select value={distrito} onChange={(e) => setDistrito(e.target.value)} style={{ flex: 1, minWidth: 0, padding: "9px 0", border: "none", background: "transparent", outline: "none", fontSize: 14, fontWeight: "bold", color: "#0f766e" }}>
         <option value="">Todos los distritos</option>
@@ -157,11 +174,11 @@ export default function Page() {
       </select>
     </div>
   ) : null;
-  const renderBuscador = (valor: string, cambiar: (v: string) => void, placeholder: string, alBuscar: () => void, listaAutomatica: string[][], alElegir: (f: string[]) => void) => (
+  const renderBuscador = (valor: string, cambiar: (v: string) => void, alBuscar: () => void, listaAutomatica: string[][], alElegir: (f: string[]) => void) => (
     <div style={{ position: "relative", width: "100%" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, border: "1.5px solid #d1d5db", borderRadius: 10, padding: "4px 4px 4px 10px", background: "#f9fafb", margin: "10px auto 0", width: "100%", boxSizing: "border-box" }}>
         <span style={{ fontSize: 16 }}>🔍</span>
-        <input value={valor} onChange={(e) => cambiar(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") alBuscar(); }} onFocus={() => { if (!localidad) pedirCiudad(); }} placeholder={placeholder} style={{ flex: 1, minWidth: 0, padding: "9px 0", border: "none", background: "transparent", outline: "none", fontSize: 13, color: "#111", textAlign: "left" }} />
+        <input value={valor} onChange={(e) => cambiar(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") alBuscar(); }} onFocus={() => { setListasCerradas(false); if (!localidad) pedirCiudad(); }} placeholder="Farmacia o dirección" style={{ flex: 1, minWidth: 0, padding: "9px 0", border: "none", background: "transparent", outline: "none", fontSize: 13, color: "#111", textAlign: "left" }} />
         {valor && <button onClick={() => cambiar("")} style={{ background: "none", border: "none", fontSize: 13, cursor: "pointer", padding: "4px 2px" }}>❌</button>}
         <button onClick={() => { if (!pedirCiudad()) return; window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("farmacias en " + localidad)}`, "_blank"); }} style={{ background: "#fff", border: "1.5px solid #00bfa6", borderRadius: 8, padding: "7px 8px", fontSize: 15 }}>📍</button>
         <button onClick={() => { if (!pedirCiudad()) return; alBuscar(); }} style={{ background: "#00bfa6", color: "#fff", border: "none", padding: "10px 14px", borderRadius: 8, fontWeight: "bold", fontSize: 14 }}>Buscar</button>
@@ -192,26 +209,29 @@ export default function Page() {
         {resultadosLlamada[f[4]] && <span style={{ fontSize: 12, fontWeight: "bold", color: resultadosLlamada[f[4]].includes("NO") ? "#dc2626" : "#16a34a", display: "block", marginTop: 4 }}>📞 Llamada: {resultadosLlamada[f[4]]}</span>}
       </div>
       <div style={{ flex: "1 1 50%", minWidth: 0, display: "flex", flexDirection: "column", gap: 7, justifyContent: "center" }}>
-        <a href={`tel:${TELEFONO_PRUEBA}`} onClick={(e) => { e.stopPropagation(); setLlamadaPendiente(f); }} style={{ background: "#00bfa6", color: "#fff", border: "2px solid #00bfa6", padding: "12px 6px", borderRadius: 10, fontSize: 15, fontWeight: "bold", textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box" }}>📞 Llamar</a>
+        <a href={`tel:${TELEFONO_PRUEBA}`} onClick={(e) => { e.stopPropagation(); guardarLlamadaPendiente(f); }} style={{ background: "#00bfa6", color: "#fff", border: "2px solid #00bfa6", padding: "12px 6px", borderRadius: 10, fontSize: 15, fontWeight: "bold", textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box" }}>📞 Llamar</a>
         <button onClick={(e) => { e.stopPropagation(); if (!pedirCiudad()) return; window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Farmacia ${f[0]} ${f[2]} ${f[1]}`)}`, "_blank"); }} style={{ background: "transparent", color: "#000", border: "2px solid #0369a1", padding: "12px 6px", borderRadius: 10, fontSize: 15, fontWeight: "bold", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box", cursor: "pointer", width: "100%" }}>📍 Cómo llegar</button>
       </div>
     </div>
   ); };
-  const renderConsulta = (f: string[], idx: number) => { const yaEnviada = enviadasA.includes(f[4]); const resp = respuestas[idx]; const prod = productos[0] || "Synalar"; return (
+  const renderConsulta = (f: string[], idx: number) => { const yaEnviada = enviadasA.includes(f[4]); const resp = respuestas[idx]; const listaProductos = productos.length > 0 ? productos : ["Synalar"]; return (
     <div style={{ padding: "10px 30px 4px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, flexWrap: "wrap" }}>
-        <span style={{ textDecoration: "underline", whiteSpace: "nowrap" }}>Consulta {numeroConsulta(idx)}</span>
-        <span>-</span>
-        <b>{f[0]}</b>
-        <span style={{ marginLeft: "auto", fontSize: 11, color: "#666", whiteSpace: "nowrap" }}>{hace(idx)}</span>
+      <div style={{ display: "flex", gap: 10, alignItems: "stretch" }}>
+        <div style={{ flex: "1 1 50%", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+          <b style={{ fontSize: 14, display: "block" }}>Productos</b>
+          {listaProductos.map((p, i) => (<span key={i} style={{ fontSize: 13, display: "block", marginTop: 4 }}><b>{i + 1}.</b> {p}</span>))}
+        </div>
+        <div style={{ flex: "1 1 50%", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+          <span style={{ fontSize: 12, textDecoration: "underline" }}>Consulta {numeroConsulta(idx)}</span>
+          <b style={{ fontSize: 14, display: "block", lineHeight: 1.3, marginTop: 3 }}>{f[0]}</b>
+          <span style={{ fontSize: 13, display: "block", marginTop: 4 }}>{resp?.includes("PEDIDO") ? "✏️" : resp?.includes("NO") ? "❌" : "✏️"} <b>{resp?.includes("PEDIDO") ? "Bajo pedido" : resp ? resp : "Bajo pedido"}</b> 👁️</span>
+          <span style={{ fontSize: 11, color: "#666", display: "block", marginTop: 4 }}>{hace(idx)}</span>
+        </div>
       </div>
-      <p style={{ fontSize: 14, margin: "8px 0 0" }}>{prod} {resp?.includes("PEDIDO") ? "✏️" : resp?.includes("NO") ? "❌" : "✏️"} <b>{resp?.includes("PEDIDO") ? "Bajo pedido" : resp ? resp : "Bajo pedido"}</b> 👁️</p>
-      {productos.length > 1 && <p style={{ fontSize: 12, color: "#666", margin: "6px 0 0" }}>{productos.map((p, i) => `${i + 1}. ${p}`).join("  •  ")}</p>}
-      <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
-        <button onClick={() => consultarFarmacia(f)} style={{ flex: 1, background: yaEnviada ? "#999" : "#00bfa6", color: "#fff", border: "none", padding: "10px 8px", borderRadius: 999, fontWeight: "bold", fontSize: 13 }}>{yaEnviada ? "✅ Consultado" : "Consultar"}</button>
-        <button onClick={() => contactoWhatsApp(f)} style={{ flex: 1, background: "#fff", color: "#00bfa6", border: "1.5px solid #00bfa6", padding: "10px 8px", borderRadius: 999, fontWeight: "bold", fontSize: 13 }}>Contacto</button>
-        <button onClick={() => { if (!pedirCiudad()) return; window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Farmacia ${f[0]} ${f[2]}`)}`, "_blank"); }} style={{ flex: 1, background: "#b3e0ff", color: "#0369a1", border: "1.5px solid #0369a1", padding: "10px 8px", borderRadius: 999, fontWeight: "bold", fontSize: 13 }}>Cómo llegar</button>
-        <button onClick={() => quitarFarmacia(f[4])} style={{ background: "none", border: "none", fontSize: 14 }}>❌</button>
+      <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
+        <button onClick={() => consultarFarmacia(f)} style={{ flex: 1, background: yaEnviada ? "#999" : "#00bfa6", color: "#fff", border: "none", padding: "10px 4px", borderRadius: 999, fontWeight: "bold", fontSize: 13 }}>{yaEnviada ? "✅ Consultado" : "Consultar"}</button>
+        <button onClick={() => contactoWhatsApp(f)} style={{ flex: 1, background: "#fff", color: "#00bfa6", border: "1.5px solid #00bfa6", padding: "10px 4px", borderRadius: 999, fontWeight: "bold", fontSize: 13 }}>Contacto</button>
+        <button onClick={() => { if (!pedirCiudad()) return; window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Farmacia ${f[0]} ${f[2]}`)}`, "_blank"); }} style={{ flex: 1, background: "#b3e0ff", color: "#0369a1", border: "1.5px solid #0369a1", padding: "10px 4px", borderRadius: 999, fontWeight: "bold", fontSize: 13 }}>Cómo llegar</button>
       </div>
     </div>
   ); };
@@ -220,7 +240,7 @@ export default function Page() {
       <p style={{ fontSize: 12, color: "#666", textAlign: "center", margin: "4px 0 0" }}>{pagina + 1} de {total}</p>
       {total <= 12 && (
         <div style={{ display: "flex", justifyContent: "center", gap: 5, marginTop: 5 }}>
-          {lista.map((f, i) => (<span key={f[4]} onClick={() => irA(i)} style={{ width: 8, height: 8, borderRadius: "50%", background: i === pagina ? "#00bfa6" : "#d1d5db", display: "inline-block", cursor: "pointer" }}></span>))}
+          {lista.map((f, i) => (<span key={f[4]} onClick={() => irA(i)} style={{ width: 8, height: 8, borderRadius: "50%", background: i === pagina ? colorFilo(pagina) : "#d1d5db", display: "inline-block", cursor: "pointer" }}></span>))}
         </div>
       )}
       <p style={{ fontSize: 11, color: "#999", textAlign: "center", margin: "5px 0 0" }}>↔ Desliza para ver la siguiente</p>
@@ -258,6 +278,7 @@ export default function Page() {
               </div>
             )}
           </div>
+          {renderDistrito()}
           <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "14px 0 6px" }}>
             <span style={{ width: 28, height: 28, minWidth: 28, background: "#00bfa6", color: "#fff", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: 16 }}>2</span>
             <b style={{ fontSize: 19 }}>Llamar a las farmacias</b>
@@ -275,13 +296,12 @@ export default function Page() {
               <>
                 {mostrarBuscador && (
                   <>
-                    {renderDistrito()}
-                    {renderBuscador(busquedaFarmacia, setBusquedaFarmacia, "Farmacia, dirección o distrito", guardarBusqueda, listaAutomaticaFarmacia, (f) => { setBusquedaFarmacia(""); setPaginaFarmacia(Math.max(0, farmaciasDistrito.findIndex((x) => x[4] === f[4]))); })}
+                    {renderBuscador(busquedaFarmacia, cambiarBusquedaFarmacia, guardarBusqueda, listaAutomaticaFarmacia, (f) => { setBusquedaFarmacia(""); setListasCerradas(true); setPaginaFarmacia(Math.max(0, farmaciasDistrito.findIndex((x) => x[4] === f[4]))); })}
                     {busquedasGuardadas.length > 0 && (
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center", marginTop: 8 }}>
                         {busquedasGuardadas.map((b) => (
                           <span key={b} style={{ display: "inline-flex", alignItems: "center", gap: 4, border: "1.5px solid #00bfa6", borderRadius: 999, padding: "4px 6px 4px 10px", fontSize: 12, background: "#f0fdfa" }}>
-                            <span onClick={() => setBusquedaFarmacia(b)} style={{ cursor: "pointer" }}>🔍 {b}</span>
+                            <span onClick={() => cambiarBusquedaFarmacia(b)} style={{ cursor: "pointer" }}>🔍 {b}</span>
                             <button onClick={() => setBusquedasGuardadas(busquedasGuardadas.filter((x) => x !== b))} style={{ border: "none", background: "none", fontSize: 12, cursor: "pointer" }}>❌</button>
                           </span>
                         ))}
@@ -296,9 +316,9 @@ export default function Page() {
                       <section>
                         {farmaciasFiltradasBusqueda[paginaFarmacia][5] && <p style={{ margin: "10px 0 0", fontSize: 12, fontWeight: "bold", color: "#0f766e", background: "#f0fdfa", padding: "5px 8px", borderRadius: 8, textAlign: "center" }}>📍 Distrito: {farmaciasFiltradasBusqueda[paginaFarmacia][5]}</p>}
                         <div style={{ position: "relative", marginTop: 8 }} onPointerDown={tocarInicio} onPointerUp={tocarFin} onPointerCancel={() => setInicioToque(null)}>
-                          <button onClick={anteriorFarmacia} style={filoIzquierda}>‹</button>
+                          <button onClick={anteriorFarmacia} style={{ ...filoIzquierda, background: colorFilo(paginaFarmacia) }}>‹</button>
                           <div style={{ touchAction: "pan-y" }}>{renderFarmacia(farmaciasFiltradasBusqueda[paginaFarmacia], paginaFarmacia)}</div>
-                          <button onClick={siguienteFarmacia} style={filoDerecha}>›</button>
+                          <button onClick={siguienteFarmacia} style={{ ...filoDerecha, background: colorFilo(paginaFarmacia) }}>›</button>
                         </div>
                         {puntitos(paginaFarmacia, farmaciasFiltradasBusqueda.length, setPaginaFarmacia, farmaciasFiltradasBusqueda)}
                       </section>
@@ -335,7 +355,7 @@ export default function Page() {
             </div>
             {mostrarRespuestas && (
               <>
-                {mostrarBuscadorRespuestas && (<>{renderDistrito()}{renderBuscador(busquedaConsulta, setBusquedaConsulta, "Farmacia, producto o consulta", () => {}, listaAutomaticaConsulta, (f) => { setBusquedaConsulta(""); setPaginaConsulta(Math.max(0, consultasDistrito.findIndex((x) => x[4] === f[4]))); })}</>)}
+                {mostrarBuscadorRespuestas && renderBuscador(busquedaConsulta, cambiarBusquedaConsulta, () => {}, listaAutomaticaConsulta, (f) => { setBusquedaConsulta(""); setListasCerradas(true); setPaginaConsulta(Math.max(0, consultasDistrito.findIndex((x) => x[4] === f[4]))); })}
                 {!localidad ? <p style={{ fontSize: 13, textAlign: "center", margin: "12px 0 6px" }}>👆 Primero elige tu ciudad o pedanía arriba.</p> : (
                   <>
                     {consultasFiltradas.length === 0 && <p style={{ fontSize: 13, color: "#666", textAlign: "center", margin: "12px 0 6px" }}>No hay consultas.</p>}
@@ -343,9 +363,9 @@ export default function Page() {
                       <section>
                         {consultasFiltradas[paginaConsulta][5] && <p style={{ margin: "10px 0 0", fontSize: 12, fontWeight: "bold", color: "#0f766e", background: "#f0fdfa", padding: "5px 8px", borderRadius: 8, textAlign: "center" }}>📍 Distrito: {consultasFiltradas[paginaConsulta][5]}</p>}
                         <div style={{ position: "relative", marginTop: 8 }} onPointerDown={tocarInicioConsulta} onPointerUp={tocarFinConsulta} onPointerCancel={() => setInicioToqueConsulta(null)}>
-                          <button onClick={anteriorConsulta} style={filoIzquierda}>‹</button>
+                          <button onClick={anteriorConsulta} style={{ ...filoIzquierda, background: colorFilo(paginaConsulta) }}>‹</button>
                           <div style={{ touchAction: "pan-y" }}>{renderConsulta(consultasFiltradas[paginaConsulta], paginaConsulta)}</div>
-                          <button onClick={siguienteConsulta} style={filoDerecha}>›</button>
+                          <button onClick={siguienteConsulta} style={{ ...filoDerecha, background: colorFilo(paginaConsulta) }}>›</button>
                         </div>
                         {puntitos(paginaConsulta, consultasFiltradas.length, setPaginaConsulta, consultasFiltradas)}
                       </section>
@@ -354,17 +374,6 @@ export default function Page() {
                 )}
               </>
             )}
-          </div>
-          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <button onClick={() => { if (!pedirCiudad()) return; buscarGuardia(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#dbeafe", border: "1.5px solid #0090ff", fontSize: 13, color: "#000" }}>🌙 Farmacias de guardia →<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>Solo guardias de hoy en Maps</span></button>
-            <button onClick={() => { if (!pedirCiudad()) return; buscarCercanas(); }} style={{ flex: 1, padding: 8, borderRadius: 10, fontWeight: "bold", background: "#e6f7ee", border: "1.5px solid #16a34a", fontSize: 13, color: "#000" }}>Farmacias cercanas →<br /><span style={{ fontWeight: "normal", fontSize: 11 }}>Cerca de ti en Maps</span></button>
-          </div>
-          <div style={{ background: "#e6f7ee", border: "1.5px solid #16a34a", borderRadius: 10, padding: "6px 8px 8px", marginTop: 8, display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: "0 0 42%", minWidth: 0 }}>
-              <button onClick={() => window.open(`https://wa.me/${TELEFONO_PRUEBA}?text=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda, ¿me ayudáis?")}`, "_blank")} style={{ width: "100%", background: "#fff", color: "#16a34a", border: "1.5px solid #16a34a", padding: "9px 4px", borderRadius: 8, fontWeight: "bold", fontSize: 12 }}>💬 Chat de ayuda →</button>
-              <a href={`mailto:${EMAIL_CONTACTO}?subject=${encodeURIComponent("Duda FarmaCerca 24h")}&body=${encodeURIComponent("Hola FarmaCerca 24h, tengo una duda: ")}`} style={{ width: "100%", background: "#fff", color: "#0369a1", border: "1.5px solid #0369a1", padding: "9px 2px", borderRadius: 8, fontWeight: "bold", fontSize: 10, textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>✉️ {EMAIL_CONTACTO} →</a>
-            </div>
-            <img src="/logo.png" alt="FarmaCerca 24h" style={{ flex: 1, minWidth: 0, width: "100%", height: "78px", objectFit: "contain", display: "block", mixBlendMode: "multiply" }} />
           </div>
         </>
       )}
@@ -388,9 +397,9 @@ export default function Page() {
             <b style={{ fontSize: 18, display: "block", marginTop: 6 }}>Has llamado a {llamadaPendiente[0]}</b>
             <p style={{ fontSize: 13, color: "#555", margin: "6px 0 14px" }}>{llamadaPendiente[2]}<br />¿Qué te han dicho? Elige una opción para quitar esta imagen.</p>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <button onClick={() => { setResultadosLlamada({ ...resultadosLlamada, [llamadaPendiente[4]]: "✅ TENGO" }); setLlamadaPendiente(null); }} style={{ padding: 14, background: "#16a34a", color: "#fff", border: "none", borderRadius: 12, fontWeight: "bold", fontSize: 16 }}>✅ TENGO</button>
-              <button onClick={() => { setResultadosLlamada({ ...resultadosLlamada, [llamadaPendiente[4]]: "❌ NO TENGO" }); setLlamadaPendiente(null); }} style={{ padding: 14, background: "#ef4444", color: "#fff", border: "none", borderRadius: 12, fontWeight: "bold", fontSize: 16 }}>❌ NO TENGO</button>
-              <button onClick={() => { setResultadosLlamada({ ...resultadosLlamada, [llamadaPendiente[4]]: "✏️ BAJO PEDIDO" }); setLlamadaPendiente(null); }} style={{ padding: 14, background: "#f59e0b", color: "#fff", border: "none", borderRadius: 12, fontWeight: "bold", fontSize: 16 }}>✏️ BAJO PEDIDO</button>
+              <button onClick={() => terminarLlamadaPendiente("✅ TENGO")} style={{ padding: 14, background: "#16a34a", color: "#fff", border: "none", borderRadius: 12, fontWeight: "bold", fontSize: 16 }}>✅ TENGO</button>
+              <button onClick={() => terminarLlamadaPendiente("❌ NO TENGO")} style={{ padding: 14, background: "#ef4444", color: "#fff", border: "none", borderRadius: 12, fontWeight: "bold", fontSize: 16 }}>❌ NO TENGO</button>
+              <button onClick={() => terminarLlamadaPendiente("✏️ BAJO PEDIDO")} style={{ padding: 14, background: "#f59e0b", color: "#fff", border: "none", borderRadius: 12, fontWeight: "bold", fontSize: 16 }}>✏️ BAJO PEDIDO</button>
             </div>
           </div>
         </div>
