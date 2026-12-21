@@ -113,7 +113,6 @@ export default function Page() {
   const estiloCaja: React.CSSProperties = { background: "#fff", border: "1.5px solid #e5e7eb", borderRadius: 12, padding: "14px 6px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, cursor: "pointer", textAlign: "center" };
   const numeroConsulta = (idx: number) => `#${1024 - idx}`;
   const emailDeFarmacia = (nombre: string) => { const base = normalizar(nombre).replace("farmacia", "").trim().split(" ")[0] || "farmacia"; return `${base}@farmacerca.es`; };
-  const telefonoDeFarmacia = (idx: number) => { return "634 467 345"; };
   const distanciaDeFarmacia = (idx: number) => { const lista = ["0,4 Km", "1,1 Km", "2,6 Km"]; return lista[idx % lista.length]; };
   const estadoDeFarmacia = (f: string[]) => { if (modoSoloGuardia) return { texto: `Guardia - ${f[3] || "Hasta 9:00"}`, color: "#16a34a" }; if (festivo) return { texto: "Guardia - Hasta 9:00", color: "#16a34a" }; if (diurno) return { texto: `Abierta - ${f[3] || "8:00 - 21:30"}`, color: "#16a34a" }; return { texto: "Cerrada", color: "#ef4444" }; };
   const hace = (idx: number) => ["Hace 12 min", "Hace 1h", "Hace 2h"][idx % 3];
@@ -151,19 +150,12 @@ export default function Page() {
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "14px 0 6px" }}>
             <span style={{ width: 28, height: 28, minWidth: 28, background: "#00bfa6", color: "#fff", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: 16 }}>2</span>
-            <b style={{ fontSize: 19 }}>¿Cómo prefieres consultar a las farmacias?</b>
+            <b style={{ fontSize: 19 }}>Llamar a las farmacias</b>
           </div>
-          <div style={{ border: "1.5px solid #d1d5db", borderRadius: 16, overflow: "hidden", background: "#fff" }}>
-            <div onClick={() => { if (!pedirCiudad()) return; setMostrarLista(true); }} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 14px", cursor: "pointer", background: "#f0fdfa" }}>
-              <span style={{ width: 44, height: 44, minWidth: 44, borderRadius: "50%", background: "#ccfbf1", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>📞</span>
-              <span style={{ flex: 1 }}><b style={{ fontSize: 16, display: "block" }}>¿Prefieres llamar a las farmacias?</b><span style={{ fontSize: 13, color: "#555" }}>Consulta una por una y apunta los resultados.</span></span>
-              <span style={{ color: "#00bfa6", fontSize: 20, fontWeight: "bold" }}>›</span>
-            </div>
-          </div>
-          <div style={{ border: "2px solid #0f766e", borderRadius: 14, padding: 8, background: "#fff", marginTop: 10 }}>
+          <div style={{ border: "2px solid #0f766e", borderRadius: 14, padding: 8, background: "#fff" }}>
             <button onClick={() => setMostrarLista(!mostrarLista)} style={{ width: "100%", background: "none", border: "none", display: "flex", alignItems: "center", gap: 8, textAlign: "left", cursor: "pointer", padding: "2px 0 8px" }}>
               <span style={{ color: "#00bfa6", fontSize: 20, fontWeight: "bold" }}>☰</span>
-              <span style={{ flex: 1, fontSize: 17, fontWeight: "bold" }}>📞 ¿Prefieres llamar a las farmacias? <span style={{ fontWeight: "normal", fontSize: 13, display: "block" }}>Consulta una por una y apunta los resultados.</span></span>
+              <span style={{ flex: 1, fontSize: 17, fontWeight: "bold" }}>📞 Llamar a las farmacias</span>
               <span>{mostrarLista ? "▲" : "▼"}</span>
             </button>
             {mostrarLista && (
@@ -188,20 +180,19 @@ export default function Page() {
                   <>
                     <p style={{ fontSize: 12, color: "#666", margin: "8px 0 6px" }}>{farmaciasFiltradasBusqueda.length} farmacias en {localidad}</p>
                     <p style={{ fontSize: 11, color: "#999", textAlign: "center", margin: "0 0 6px" }}>⚠️ MODO PRUEBA - Todos los teléfonos llaman a tu número 634467345.</p>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 420, overflowY: "auto" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 520, overflowY: "auto" }}>
                       {farmaciasFiltradasBusqueda.map((f, idx) => { const est = estadoDeFarmacia(f); const distrito = f[5] || "Sin distrito"; const distritoAnterior = idx > 0 ? (farmaciasFiltradasBusqueda[idx - 1][5] || "Sin distrito") : ""; return (
                         <div key={f[4]}>
                           {localidad === "Málaga" && distrito !== distritoAnterior && <p style={{ margin: "8px 0 2px", fontSize: 13, fontWeight: "bold", color: "#0f766e", background: "#f0fdfa", padding: "6px 8px", borderRadius: 8 }}>📍 Distrito: {distrito}</p>}
-                          <div style={{ borderBottom: "1px solid #e5e7eb", padding: "6px 0 8px", display: "flex", alignItems: "center", gap: 8 }}>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <b style={{ fontSize: 15, display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f[0]} <span style={{ fontWeight: "normal" }}>{distanciaDeFarmacia(idx)}</span></b>
-                              <span style={{ fontSize: 13, display: "flex", alignItems: "center", gap: 5 }}><span style={{ width: 9, height: 9, background: est.color, borderRadius: "50%", display: "inline-block" }}></span>{est.texto}</span>
-                              <span style={{ fontSize: 11, color: "#666", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f[2]}{f[5] ? ` - ${f[5]}` : ""}</span>
-                              {resultadosLlamada[f[4]] && <span style={{ fontSize: 12, fontWeight: "bold", color: resultadosLlamada[f[4]].includes("NO") ? "#dc2626" : "#16a34a" }}>📞 Llamada: {resultadosLlamada[f[4]]}</span>}
-                            </div>
-                            <div style={{ display: "flex", flexDirection: "column", gap: 3, alignItems: "flex-end", minWidth: 110, marginTop: -4 }}>
-                              <a href={`tel:${TELEFONO_PRUEBA}`} onClick={(e) => { e.stopPropagation(); setLlamadaPendiente(f); }} style={{ background: "transparent", color: "#000", border: "1.5px solid #00bfa6", padding: "5px 6px", borderRadius: 8, fontSize: 11, fontWeight: "bold", textDecoration: "none", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 4 }}>📞 {telefonoDeFarmacia(idx)}</a>
-                              <a href={`mailto:${emailDeFarmacia(f[0])}?subject=${encodeURIComponent("Consulta FarmaCerca 24h - " + f[0])}`} onClick={(e) => e.stopPropagation()} style={{ background: "transparent", color: "#000", border: "1.5px solid #0f766e", padding: "5px 6px", borderRadius: 8, fontSize: 11, fontWeight: "bold", textDecoration: "none", display: "flex", alignItems: "center", gap: 3, wordBreak: "break-all", lineHeight: 1.2, textAlign: "right" }}>✉️ {emailDeFarmacia(f[0])}</a>
+                          <div style={{ borderBottom: "1px solid #e5e7eb", padding: "8px 0 10px" }}>
+                            <b style={{ fontSize: 16, display: "block", lineHeight: 1.3 }}>{f[0]} <span style={{ fontWeight: "normal", fontSize: 14 }}>{distanciaDeFarmacia(idx)}</span></b>
+                            <span style={{ fontSize: 13, display: "flex", alignItems: "center", gap: 5, marginTop: 2 }}><span style={{ width: 9, height: 9, background: est.color, borderRadius: "50%", display: "inline-block" }}></span>{est.texto}</span>
+                            <span style={{ fontSize: 12, color: "#666", display: "block", lineHeight: 1.3, marginTop: 2 }}>{f[2]}{f[5] ? ` - ${f[5]}` : ""}</span>
+                            {resultadosLlamada[f[4]] && <span style={{ fontSize: 13, fontWeight: "bold", color: resultadosLlamada[f[4]].includes("NO") ? "#dc2626" : "#16a34a", display: "block", marginTop: 4 }}>📞 Llamada: {resultadosLlamada[f[4]]}</span>}
+                            <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
+                              <a href={`tel:${TELEFONO_PRUEBA}`} onClick={(e) => { e.stopPropagation(); setLlamadaPendiente(f); }} style={{ background: "transparent", color: "#000", border: "2px solid #00bfa6", padding: "12px 10px", borderRadius: 10, fontSize: 16, fontWeight: "bold", textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box" }}>📞 Llamar</a>
+                              <a href={`mailto:${emailDeFarmacia(f[0])}?subject=${encodeURIComponent("Consulta FarmaCerca 24h - " + f[0])}`} onClick={(e) => e.stopPropagation()} style={{ background: "transparent", color: "#000", border: "2px solid #0f766e", padding: "12px 10px", borderRadius: 10, fontSize: 16, fontWeight: "bold", textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box" }}>✉️ Email</a>
+                              <button onClick={(e) => { e.stopPropagation(); if (!pedirCiudad()) return; window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Farmacia ${f[0]} ${f[2]} ${f[1]}`)}`, "_blank"); }} style={{ background: "transparent", color: "#000", border: "2px solid #0369a1", padding: "12px 10px", borderRadius: 10, fontSize: 16, fontWeight: "bold", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box", cursor: "pointer", width: "100%" }}>📍 Cómo llegar</button>
                             </div>
                           </div>
                         </div>
@@ -215,7 +206,7 @@ export default function Page() {
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "14px 0 6px" }}>
             <span style={{ width: 28, height: 28, minWidth: 28, background: "#00bfa6", color: "#fff", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: 16 }}>3</span>
-            <b style={{ fontSize: 19 }}>💬 ¿Prefieres escribirles por chat? <span style={{ fontWeight: "normal", fontSize: 13, display: "block" }}>Envía tu consulta a las farmacias.</span></b>
+            <b style={{ fontSize: 19 }}>Escribir a las farmacias</b>
           </div>
           <div onClick={() => { if (!localidad) pedirCiudad(); }} style={{ display: "flex", alignItems: "center", border: `2px solid ${localidad ? "#0f766e" : "#ccc"}`, borderRadius: 999, overflow: "hidden", background: localidad ? "#fff" : "#f5f5f5", width: "100%", boxSizing: "border-box", padding: "4px 4px 4px 10px", gap: 4 }}>
             <span style={{ fontSize: 17 }}>🔍</span>
