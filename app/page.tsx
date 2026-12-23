@@ -86,6 +86,7 @@ export default function Page() {
   const ignorandoScrollRef = useRef(false);
   const escribiendoEnBuscadorRef = useRef(false);
   const posicionScrollRef = useRef<number | null>(null);
+  const colocandoHojaRef = useRef<{ farmacia: any; consulta: any }>({ farmacia: null, consulta: null });
   const carruselFarmaciaRef = useRef<HTMLDivElement | null>(null);
   const carruselConsultaRef = useRef<HTMLDivElement | null>(null);
   const arrastreRef = useRef<{ activo: boolean; inicioX: number; inicioScroll: number; movido: boolean }>({ activo: false, inicioX: 0, inicioScroll: 0, movido: false });
@@ -118,7 +119,7 @@ export default function Page() {
       if (ignorandoScrollRef.current) return;
       if (escribiendoEnBuscadorRef.current) return;
       if (posicionScrollRef.current === null) posicionScrollRef.current = window.scrollY;
-      if (Math.abs(window.scrollY - posicionScrollRef.current) < 260) return;
+      if (Math.abs(window.scrollY - posicionScrollRef.current) < 700) return;
       posicionScrollRef.current = window.scrollY;
       setMostrarLista(false);
       setMostrarSugerencias(false);
@@ -274,6 +275,7 @@ export default function Page() {
   const estadoDeFarmacia = (f: string[]) => { if (modoSoloGuardia) return { texto: `Guardia - ${f[3] || "Hasta 9:00"}`, color: "#16a34a" }; if (festivo) return { texto: "Guardia - Hasta 9:00", color: "#16a34a" }; if (diurno) return { texto: `Abierta - ${f[3] || "8:00 - 21:30"}`, color: "#16a34a" }; return { texto: "Cerrada", color: "#ef4444" }; };
   const hace = (idx: number) => ["Hace 12 min", "Hace 1h", "Hace 2h"][idx % 3];
   const direccionLimpia = (f: string[]) => { if (!f[5]) return f[2]; if (normalizar(f[2]).includes(normalizar(f[5]))) return f[2]; return `${f[2]} - ${f[5]}`; };
+  const recordatorioDistrito = distrito ? `📍 Has elegido el distrito: ${distrito}` : localidad ? `📍 Has elegido: ${localidad}` : "";
   const simboloFiltrar = (abierto: boolean, alPulsar: () => void) => (
     <button aria-label="Filtro" title="Filtro" onClick={() => { if (!pedirCiudad()) return; posicionScrollRef.current = window.scrollY; alPulsar(); }} style={{ position: "absolute", top: 8, right: 8, zIndex: 5, background: abierto ? "#00bfa6" : "#f0fdfa", color: abierto ? "#fff" : "#0f766e", border: "1.5px solid #00bfa6", borderRadius: 6, height: 36, padding: "0 10px", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, cursor: "pointer", fontWeight: "bold", fontSize: 13 }}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill={abierto ? "#fff" : "#0f766e"}><path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg>
@@ -301,6 +303,11 @@ export default function Page() {
         }
       }
     }
+    if (colocandoHojaRef.current[tipo]) clearTimeout(colocandoHojaRef.current[tipo]);
+    colocandoHojaRef.current[tipo] = setTimeout(() => {
+      const destino = Math.round(el.scrollLeft / el.clientWidth) * el.clientWidth;
+      if (Math.abs(el.scrollLeft - destino) > 2) el.scrollTo({ left: destino, behavior: "smooth" });
+    }, 160);
   };
   const empezarArrastreRaton = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse") return;
@@ -339,7 +346,7 @@ export default function Page() {
     const terminarBarra = () => {
       const carrusel = carruselRef.current;
       if (!carrusel) return;
-      carrusel.style.scrollSnapType = "x mandatory";
+      carrusel.style.scrollSnapType = "x proximity";
       carrusel.scrollTo({ left: Math.round(carrusel.scrollLeft / carrusel.clientWidth) * carrusel.clientWidth, behavior: "smooth" });
     };
     return (
@@ -443,8 +450,8 @@ export default function Page() {
       <p style={{ fontSize: 12, color: "#0f766e", fontWeight: "bold", textAlign: "center", margin: "5px 0 0" }}>{mostrarMano && <span className="flecha-movil">👆 ↔ </span>}Desliza con el dedo para ver la siguiente</p>
     </>
   );
-  const estiloDeslizar: React.CSSProperties = { display: "flex", overflowX: "auto", overflowY: "hidden", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", marginTop: 8, cursor: "grab", userSelect: "none", background: "#fff", touchAction: "pan-x pan-y", overscrollBehaviorX: "contain" };
-  const estiloHoja: React.CSSProperties = { flex: "0 0 100%", minWidth: "100%", scrollSnapAlign: "start", scrollSnapStop: "always", boxSizing: "border-box", background: "#fff" };
+  const estiloDeslizar: React.CSSProperties = { display: "flex", overflowX: "auto", overflowY: "hidden", scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", marginTop: 8, cursor: "grab", userSelect: "none", background: "#fff", touchAction: "pan-x pan-y", overscrollBehaviorX: "contain" };
+  const estiloHoja: React.CSSProperties = { flex: "0 0 100%", minWidth: "100%", scrollSnapAlign: "start", boxSizing: "border-box", background: "#fff" };
   const nombreFarmaciaPorClave = (clave: string) => farmaciasLista.find((f) => f[4] === clave)?.[0] || guardiasLista.find((f) => f[4] === clave)?.[0] || "Farmacia";
   const soloBusquedasLlamadas = mostrarMisConsultasLlamadas || (mostrarBuscador && listaAutomaticaFarmacia.length > 0);
   const soloBusquedasEscribir = mostrarMisConsultasEscribir || (mostrarBuscadorRespuestas && listaAutomaticaConsulta.length > 0);
@@ -502,6 +509,7 @@ export default function Page() {
                 <span style={{ fontSize: 17, fontWeight: "bold" }}>Lista telefónica</span>
               </button>
             </div>
+            {mostrarLista && recordatorioDistrito && !mostrarBuscador && !mostrarMisConsultasLlamadas && <p style={{ fontSize: 12, fontWeight: "bold", color: "#0f766e", margin: "6px 0 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{recordatorioDistrito}</p>}
             {mostrarLista && (
               <>
                 {mostrarMisConsultasLlamadas && (
@@ -594,6 +602,7 @@ export default function Page() {
             </button>
           </div>
           <div onClick={() => { if (!localidad || (esMalaga && !distrito)) pedirCiudad(); }} style={{ position: "relative", border: "2px solid #0f766e", borderRadius: 14, padding: "48px 10px 8px", marginTop: 6, background: "#fff", boxSizing: "border-box", minHeight: 52 }}>
+            {recordatorioDistrito && !mostrarBuscadorRespuestas && !mostrarMisConsultasEscribir && <span style={{ position: "absolute", top: 12, left: 10, right: 148, fontSize: 12, fontWeight: "bold", color: "#0f766e", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{recordatorioDistrito}</span>}
             {simboloMisConsultas(mostrarMisConsultasEscribir, () => { setMostrarRespuestas(true); setMostrarBuscadorRespuestas(false); setMostrarMisConsultasEscribir(!mostrarMisConsultasEscribir); })}
             {simboloFiltrar(mostrarBuscadorRespuestas, () => { setMostrarRespuestas(true); setMostrarMisConsultasEscribir(false); setMostrarBuscadorRespuestas(mostrarMisConsultasEscribir ? true : !mostrarBuscadorRespuestas); })}
             {mostrarRespuestas && (
