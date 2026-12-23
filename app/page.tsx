@@ -39,6 +39,7 @@ export default function Page() {
   const [farmaciasDb, setFarmaciasDb] = useState<FarmaciaRow[]>([]);
   const [guardiasReales, setGuardiasReales] = useState<GuardiaRow[]>([]);
   const [errorCiudad, setErrorCiudad] = useState(false);
+  const [errorDistrito, setErrorDistrito] = useState(false);
   const [seleccionadas, setSeleccionadas] = useState<string[]>([]);
   const [enviadasA, setEnviadasA] = useState<string[]>([]);
   const [paraMi, setParaMi] = useState<string[]>([]);
@@ -86,8 +87,10 @@ export default function Page() {
   useEffect(() => { try { localStorage.setItem("farmacerca_productos", JSON.stringify(productos)); } catch (e) {} }, [productos]);
   useEffect(() => { try { localStorage.setItem("farmacerca_busquedas", JSON.stringify(busquedasGuardadas)); } catch (e) {} }, [busquedasGuardadas]);
   useEffect(() => { try { localStorage.setItem("farmacerca_llamadas", JSON.stringify(resultadosLlamada)); } catch (e) {} }, [resultadosLlamada]);
-  useEffect(() => { setPaginaFarmacia(0); setPaginaConsulta(0); setProgresoFarmacia(0); setProgresoConsulta(0); ultimaPaginaRef.current = { farmacia: 0, consulta: 0 }; }, [localidad, distrito]);
-  useEffect(() => { setDistrito(""); }, [localidad]);
+  useEffect(() => { setPaginaFarmacia(0); setPaginaConsulta(0); setProgresoFarmacia(0); setProgresoConsulta(0); ultimaPaginaRef.current = { farmacia: 0, consulta: 0 }; if (carruselFarmaciaRef.current) carruselFarmaciaRef.current.scrollLeft = 0; if (carruselConsultaRef.current) carruselConsultaRef.current.scrollLeft = 0; }, [localidad, distrito]);
+  useEffect(() => { if (carruselFarmaciaRef.current) carruselFarmaciaRef.current.scrollLeft = 0; }, [busquedaFarmacia]);
+  useEffect(() => { if (carruselConsultaRef.current) carruselConsultaRef.current.scrollLeft = 0; }, [busquedaConsulta]);
+  useEffect(() => { setDistrito(""); setErrorDistrito(false); }, [localidad]);
   useEffect(() => {
     const cerrarAlBajar = () => { setMostrarSugerencias(false); setListasCerradas(true); };
     window.addEventListener("scroll", cerrarAlBajar, { passive: true });
@@ -142,8 +145,14 @@ export default function Page() {
   const listaAutomaticaConsulta = !listasCerradas && busquedaConsulta.trim().length >= 2 ? consultasDistrito.filter((f) => normalizar(f[0] + " " + f[2] + " " + (f[5] || "") + " " + productos.join(" ")).includes(normalizar(busquedaConsulta))).slice(0, 5) : [];
   const cambiarBusquedaFarmacia = (v: string) => { setBusquedaFarmacia(v); setPaginaFarmacia(0); setProgresoFarmacia(0); setListasCerradas(false); };
   const cambiarBusquedaConsulta = (v: string) => { setBusquedaConsulta(v); setPaginaConsulta(0); setProgresoConsulta(0); setListasCerradas(false); };
-  const elegirCiudad = (ciudad: string) => { setLocalidad(ciudad); setBusquedaCiudad(ciudad); setMostrarSugerencias(false); setErrorCiudad(false); setEnviadasA([]); setTerminado(false); setSeleccionadas([]); };
-  const pedirCiudad = () => { if (!localidad) { setErrorCiudad(true); setMostrarSugerencias(true); setTimeout(() => setErrorCiudad(false), 3000); return false; } setErrorCiudad(false); return true; };
+  const elegirCiudad = (ciudad: string) => { setLocalidad(ciudad); setBusquedaCiudad(ciudad); setMostrarSugerencias(false); setErrorCiudad(false); setErrorDistrito(false); setEnviadasA([]); setTerminado(false); setSeleccionadas([]); };
+  const pedirCiudad = () => {
+    if (!localidad) { setErrorCiudad(true); setMostrarSugerencias(true); setTimeout(() => setErrorCiudad(false), 3000); return false; }
+    setErrorCiudad(false);
+    if (localidad === "Málaga" && esCiudadGrande && !distrito) { setErrorDistrito(true); setTimeout(() => setErrorDistrito(false), 3000); return false; }
+    setErrorDistrito(false);
+    return true;
+  };
   const usarMiUbicacion = () => {
     setMostrarAvisoUbicacion(false);
     if (!navigator.geolocation) { setMensajeUbicacion("Este móvil no permite usar la ubicación. Elige tu ciudad o pedanía a mano."); return; }
@@ -175,6 +184,7 @@ export default function Page() {
   const copiarEnlace = async () => { await navigator.clipboard.writeText(window.location.href); setCompartido(true); setMostrarCompartir(false); setTimeout(() => setCompartido(false), 3000); };
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&color=16a34a&data=${encodeURIComponent(urlActual || "https://farmacerca24h.es")}`;
   const rojoCiudad = errorCiudad && !localidad;
+  const rojoDistrito = errorDistrito && localidad === "Málaga" && !distrito;
   const estiloCaja: React.CSSProperties = { background: "#fff", border: "1.5px solid #e5e7eb", borderRadius: 12, padding: "14px 6px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, cursor: "pointer", textAlign: "center" };
   const coloresFilo = ["#00bfa6", "#16a34a", "#0ea5e9", "#0f766e", "#22c55e", "#0369a1", "#14b8a6", "#15803d"];
   const colorFilo = (pagina: number) => coloresFilo[pagina % coloresFilo.length];
@@ -185,8 +195,9 @@ export default function Page() {
   const hace = (idx: number) => ["Hace 12 min", "Hace 1h", "Hace 2h"][idx % 3];
   const direccionLimpia = (f: string[]) => { if (!f[5]) return f[2]; if (normalizar(f[2]).includes(normalizar(f[5]))) return f[2]; return `${f[2]} - ${f[5]}`; };
   const simboloFiltrar = (abierto: boolean, alPulsar: () => void) => (
-    <button aria-label="Filtrar" title="Filtrar" onClick={alPulsar} style={{ position: "absolute", top: 8, right: 8, zIndex: 5, background: abierto ? "#00bfa6" : "#f0fdfa", border: "1.5px solid #00bfa6", borderRadius: "50%", width: 36, height: 36, minWidth: 36, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill={abierto ? "#fff" : "#0f766e"}><path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg>
+    <button aria-label="Filtro" title="Filtro" onClick={alPulsar} style={{ position: "absolute", top: 8, right: 8, zIndex: 5, background: abierto ? "#00bfa6" : "#f0fdfa", border: "1.5px solid #00bfa6", borderRadius: 999, height: 36, padding: "0 12px", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, cursor: "pointer", color: abierto ? "#fff" : "#0f766e", fontWeight: "bold", fontSize: 13 }}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill={abierto ? "#fff" : "#0f766e"}><path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg>
+      Filtro
     </button>
   );
   const alDesplazar = (e: React.UIEvent<HTMLDivElement>, total: number, setPagina: (i: number) => void, setProgreso: (n: number) => void, tipo: "farmacia" | "consulta") => {
@@ -243,9 +254,9 @@ export default function Page() {
     );
   };
   const renderDistrito = () => esCiudadGrande ? (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, border: "1.5px solid #00bfa6", borderRadius: 999, padding: "4px 14px", background: "#f0fdfa", margin: "8px auto 0", width: "100%", boxSizing: "border-box" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 6, border: rojoDistrito ? "2px solid #dc2626" : "1.5px solid #00bfa6", borderRadius: 999, padding: "4px 14px", background: rojoDistrito ? "#fee2e2" : "#f0fdfa", margin: "8px auto 0", width: "100%", boxSizing: "border-box" }}>
       <span style={{ fontSize: 15 }}>📍</span>
-      <select value={distrito} onChange={(e) => setDistrito(e.target.value)} style={{ flex: 1, minWidth: 0, padding: "9px 0", border: "none", background: "transparent", outline: "none", fontSize: 14, fontWeight: "bold", color: "#0f766e" }}>
+      <select value={distrito} onChange={(e) => { setDistrito(e.target.value); setErrorDistrito(false); }} style={{ flex: 1, minWidth: 0, padding: "9px 0", border: "none", background: "transparent", outline: "none", fontSize: 14, fontWeight: "bold", color: rojoDistrito ? "#991b1b" : "#0f766e" }}>
         <option value="">Todos los distritos</option>
         {distritos.map((d) => (<option key={d} value={d}>{d} ({filtradasCiudad.filter((f) => f[5] === d).length})</option>))}
       </select>
@@ -255,10 +266,9 @@ export default function Page() {
     <div style={{ position: "relative", width: "100%" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, border: "1.5px solid #d1d5db", borderRadius: 10, padding: "4px 4px 4px 10px", background: "#f9fafb", margin: "8px -2px 0", width: "calc(100% + 4px)", boxSizing: "border-box" }}>
         <span style={{ fontSize: 16 }}>🔍</span>
-        <input className="barra-gris" value={valor} onChange={(e) => cambiar(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") alBuscar(); }} onFocus={() => { setListasCerradas(false); if (!localidad) pedirCiudad(); }} placeholder="Nombre o dirección de las farmacias" style={{ flex: 1, minWidth: 0, padding: "9px 0", border: "none", background: "transparent", outline: "none", fontSize: 13, color: "#111", textAlign: "left" }} />
+        <input className="barra-gris" value={valor} onChange={(e) => cambiar(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { if (!pedirCiudad()) return; alBuscar(); setListasCerradas(true); } }} onFocus={() => { setListasCerradas(false); if (!localidad || (localidad === "Málaga" && !distrito)) pedirCiudad(); }} placeholder="Nombre o dirección de las farmacias" style={{ flex: 1, minWidth: 0, padding: "9px 0", border: "none", background: "transparent", outline: "none", fontSize: 13, color: "#111", textAlign: "left" }} />
         {valor && <button onClick={() => cambiar("")} style={{ background: "none", border: "none", fontSize: 13, cursor: "pointer", padding: "4px 2px" }}>❌</button>}
-        <button onClick={() => { if (!pedirCiudad()) return; window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("farmacias en " + localidad)}`, "_blank"); }} style={{ background: "#fff", border: "1.5px solid #00bfa6", borderRadius: 8, padding: "7px 8px", fontSize: 15 }}>📍</button>
-        <button onClick={() => { if (!pedirCiudad()) return; alBuscar(); }} style={{ background: "#00bfa6", color: "#fff", border: "none", padding: "10px 14px", borderRadius: 8, fontWeight: "bold", fontSize: 14 }}>Filtrar</button>
+        <button onClick={() => { if (!pedirCiudad()) return; alBuscar(); setListasCerradas(true); }} style={{ background: "#00bfa6", color: "#fff", border: "none", padding: "10px 14px", borderRadius: 8, fontWeight: "bold", fontSize: 14 }}>Buscar</button>
       </div>
       {listaAutomatica.length > 0 && (
         <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#fff", border: "1.5px solid #00bfa6", borderTop: "none", borderRadius: "0 0 10px 10px", zIndex: 30, overflow: "hidden", boxShadow: "0 6px 14px rgba(0,0,0,0.12)" }}>
@@ -279,14 +289,14 @@ export default function Page() {
         <span style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 5, marginTop: 3 }}><span style={{ width: 9, height: 9, minWidth: 9, background: est.color, borderRadius: "50%", display: "inline-block" }}></span>{est.texto}</span>
         <span style={{ fontSize: 12, color: "#666", display: "block", lineHeight: 1.3, marginTop: 3 }}>{direccionLimpia(f)}</span>
         <span style={{ fontSize: 13, display: "flex", gap: 6, alignItems: "center", marginTop: 7 }}>
-          <a href={`mailto:${emailDeFarmacia(f[0])}?subject=${encodeURIComponent("Consulta FarmaCerca 24h - " + f[0])}`} onClick={(e) => e.stopPropagation()} style={{ color: "#0f766e", textDecoration: "none", fontWeight: "bold" }}>✉️ Email</a>
+          <a href={`mailto:${emailDeFarmacia(f[0])}?subject=${encodeURIComponent("Consulta FarmaCerca 24h - " + f[0])}`} onClick={(e) => { e.stopPropagation(); if (!pedirCiudad()) e.preventDefault(); }} style={{ color: "#0f766e", textDecoration: "none", fontWeight: "bold" }}>✉️ Email</a>
           <span style={{ color: "#999" }}>|</span>
-          <a href={`https://www.google.com/search?q=${encodeURIComponent(`Farmacia ${f[0]} ${f[2]} ${f[1]}`)}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} style={{ color: "#0f766e", textDecoration: "none", fontWeight: "bold" }}>🌐 Web</a>
+          <a href={`https://www.google.com/search?q=${encodeURIComponent(`Farmacia ${f[0]} ${f[2]} ${f[1]}`)}`} target="_blank" rel="noreferrer" onClick={(e) => { e.stopPropagation(); if (!pedirCiudad()) e.preventDefault(); }} style={{ color: "#0f766e", textDecoration: "none", fontWeight: "bold" }}>🌐 Web</a>
         </span>
         {resultadosLlamada[f[4]] && <span style={{ fontSize: 12, fontWeight: "bold", color: resultadosLlamada[f[4]].includes("NO") ? "#dc2626" : "#16a34a", display: "block", marginTop: 4 }}>📞 Llamada: {resultadosLlamada[f[4]]}</span>}
       </div>
       <div style={{ flex: "1 1 50%", minWidth: 0, display: "flex", flexDirection: "column", gap: 7, justifyContent: "center" }}>
-        <a href={`tel:${TELEFONO_PRUEBA}`} onClick={(e) => { e.stopPropagation(); guardarLlamadaPendiente(f); }} style={{ background: "#00bfa6", color: "#fff", border: "2px solid #00bfa6", padding: "12px 6px", borderRadius: 10, fontSize: 15, fontWeight: "bold", textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box" }}>📞 Llamar</a>
+        <a href={`tel:${TELEFONO_PRUEBA}`} onClick={(e) => { e.stopPropagation(); if (!pedirCiudad()) { e.preventDefault(); return; } guardarLlamadaPendiente(f); }} style={{ background: "#00bfa6", color: "#fff", border: "2px solid #00bfa6", padding: "12px 6px", borderRadius: 10, fontSize: 15, fontWeight: "bold", textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box" }}>📞 Llamar</a>
         <button onClick={(e) => { e.stopPropagation(); if (!pedirCiudad()) return; window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Farmacia ${f[0]} ${f[2]} ${f[1]}`)}`, "_blank"); }} style={{ background: "transparent", color: "#000", border: "2px solid #0369a1", padding: "12px 6px", borderRadius: 10, fontSize: 15, fontWeight: "bold", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box", cursor: "pointer", width: "100%" }}>📍 Cómo llegar</button>
       </div>
     </div>
@@ -326,8 +336,8 @@ export default function Page() {
       <p style={{ fontSize: 12, color: "#0f766e", fontWeight: "bold", textAlign: "center", margin: "5px 0 0" }}>{mostrarMano && <span className="flecha-movil">👆 ↔ </span>}Desliza con el dedo para ver la siguiente</p>
     </>
   );
-  const estiloDeslizar: React.CSSProperties = { display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", marginTop: 8, cursor: "grab", userSelect: "none" };
-  const estiloHoja: React.CSSProperties = { flex: "0 0 100%", minWidth: "100%", scrollSnapAlign: "start", scrollSnapStop: "always", boxSizing: "border-box" };
+  const estiloDeslizar: React.CSSProperties = { display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", marginTop: 8, cursor: "grab", userSelect: "none", background: "#fff" };
+  const estiloHoja: React.CSSProperties = { flex: "0 0 100%", minWidth: "100%", scrollSnapAlign: "start", scrollSnapStop: "always", boxSizing: "border-box", background: "#fff" };
   return (
     <main style={{ maxWidth: 480, width: "100%", margin: "0 auto", padding: 12, fontFamily: "sans-serif", background: "#fff", boxSizing: "border-box", overflowX: "hidden", paddingBottom: 0 }}>
       <style>{`@keyframes deslizaFlecha{0%,100%{transform:translateX(-14px)}50%{transform:translateX(14px)}}.flecha-movil{display:inline-block;animation:deslizaFlecha 1.2s ease-in-out infinite}.barra-gris::placeholder{color:#9ca3af;opacity:1}.deslizar::-webkit-scrollbar{display:none}`}</style>
@@ -361,9 +371,9 @@ export default function Page() {
               </div>
             )}
           </div>
-          <button onClick={() => setMostrarAvisoUbicacion(true)} style={{ width: "100%", marginTop: 8, background: "#fff", color: "#000", border: "2px solid #0f766e", padding: "13px 14px", borderRadius: 999, fontSize: 16, display: "flex", alignItems: "center", gap: 10, cursor: "pointer", boxSizing: "border-box", textAlign: "left" }}>
-            <span style={{ color: "#00bfa6", fontSize: 22, lineHeight: 1 }}>◎</span>
-            <span>{buscandoUbicacion ? "Buscando tu ubicación…" : "Usar mi ubicación"} <span style={{ color: "#666", fontSize: 13 }}>(opcional)</span></span>
+          <button onClick={() => setMostrarAvisoUbicacion(true)} style={{ width: "fit-content", maxWidth: "88%", marginTop: 8, background: "#fff", color: "#000", border: "1.5px solid #0f766e", padding: "8px 12px", borderRadius: 999, fontSize: 14, display: "flex", alignItems: "center", gap: 7, cursor: "pointer", boxSizing: "border-box", textAlign: "left" }}>
+            <span style={{ color: "#00bfa6", fontSize: 18, lineHeight: 1 }}>◎</span>
+            <span>{buscandoUbicacion ? "Buscando tu ubicación…" : "Usar mi ubicación"} <span style={{ color: "#666", fontSize: 12 }}>(opcional)</span></span>
           </button>
           <p style={{ fontSize: 12, color: "#666", margin: "5px 4px 0" }}>Puedes consultar las farmacias sin activar tu ubicación.</p>
           {mensajeUbicacion && <p style={{ fontSize: 13, color: "#0f766e", fontWeight: "bold", margin: "6px 4px 0" }}>{mensajeUbicacion}</p>}
@@ -375,7 +385,7 @@ export default function Page() {
           </div>
           <div style={{ position: "relative", border: "2px solid #0f766e", borderRadius: 14, padding: "10px 10px 8px", background: "#fff", boxSizing: "border-box" }}>
             {simboloFiltrar(mostrarBuscador, () => { setMostrarLista(true); setMostrarBuscador(!mostrarBuscador); })}
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, paddingRight: 44 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, paddingRight: 96 }}>
               <button onClick={() => setMostrarLista(!mostrarLista)} style={{ background: "none", border: "none", display: "flex", alignItems: "center", gap: 8, textAlign: "left", cursor: "pointer", padding: "2px 0" }}>
                 <span style={{ color: "#00bfa6", fontSize: 20, fontWeight: "bold" }}>☰</span>
                 <span style={{ fontSize: 17, fontWeight: "bold" }}>Lista telefónica</span>
@@ -403,7 +413,7 @@ export default function Page() {
                     {farmaciasFiltradasBusqueda.length === 0 && <p style={{ fontSize: 13, color: "#666", textAlign: "center", margin: "12px 0 6px" }}>No hay farmacias con ese nombre en {localidad}.</p>}
                     {farmaciasFiltradasBusqueda.length > 0 && (
                       <section>
-                        <div key={localidad + distrito + busquedaFarmacia} ref={carruselFarmaciaRef} className="deslizar" style={estiloDeslizar} onScroll={(e) => alDesplazar(e, farmaciasFiltradasBusqueda.length, setPaginaFarmacia, setProgresoFarmacia, "farmacia")} onPointerDown={empezarArrastreRaton} onPointerMove={moverArrastreRaton} onPointerUp={terminarArrastreRaton} onPointerCancel={terminarArrastreRaton} onClickCapture={evitarClicTrasArrastrar}>
+                        <div key={localidad + distrito} ref={carruselFarmaciaRef} className="deslizar" style={estiloDeslizar} onScroll={(e) => alDesplazar(e, farmaciasFiltradasBusqueda.length, setPaginaFarmacia, setProgresoFarmacia, "farmacia")} onPointerDown={empezarArrastreRaton} onPointerMove={moverArrastreRaton} onPointerUp={terminarArrastreRaton} onPointerCancel={terminarArrastreRaton} onClickCapture={evitarClicTrasArrastrar}>
                           {farmaciasFiltradasBusqueda.map((f, idx) => (
                             <div key={f[4]} style={estiloHoja}>
                               {f[5] && <p style={{ margin: "10px 0 0", fontSize: 12, fontWeight: "bold", color: "#0f766e", background: "#f0fdfa", padding: "5px 8px", borderRadius: 8, textAlign: "center" }}>📍 Distrito: {f[5]}</p>}
@@ -425,9 +435,9 @@ export default function Page() {
             <b style={{ fontSize: 19 }}>Escribir a las farmacias</b>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00bfa6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: "auto", flexShrink: 0 }}><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
           </div>
-          <div onClick={() => { if (!localidad) pedirCiudad(); }} style={{ display: "flex", alignItems: "center", border: `2px solid ${localidad ? "#0f766e" : "#ccc"}`, borderRadius: 999, overflow: "hidden", background: localidad ? "#fff" : "#f5f5f5", width: "100%", boxSizing: "border-box", padding: "4px 4px 4px 10px", gap: 4 }}>
+          <div onClick={() => { if (!localidad || (localidad === "Málaga" && !distrito)) pedirCiudad(); }} style={{ display: "flex", alignItems: "center", border: `2px solid ${localidad ? "#0f766e" : "#ccc"}`, borderRadius: 999, overflow: "hidden", background: localidad ? "#fff" : "#f5f5f5", width: "100%", boxSizing: "border-box", padding: "4px 4px 4px 10px", gap: 4 }}>
             <span style={{ fontSize: 17 }}>🔍</span>
-            <input value={texto} onChange={(e) => { setTexto(e.target.value); setErrorProducto(""); }} onKeyDown={(e) => { if (e.key === "Enter") { agregarProducto(); } }} onFocus={() => { if (!localidad) pedirCiudad(); }} placeholder="Escribe el nombre del producto..." style={{ flex: 1, minWidth: 0, padding: "10px 2px", border: "none", background: "transparent", fontSize: 14, color: "#666", outline: "none" }} />
+            <input value={texto} onChange={(e) => { setTexto(e.target.value); setErrorProducto(""); if (e.target.value && (!localidad || (localidad === "Málaga" && !distrito))) pedirCiudad(); }} onKeyDown={(e) => { if (e.key === "Enter") { agregarProducto(); } }} onFocus={() => { if (!localidad || (localidad === "Málaga" && !distrito)) pedirCiudad(); }} placeholder="Escribe el nombre del producto..." style={{ flex: 1, minWidth: 0, padding: "10px 2px", border: "none", background: "transparent", fontSize: 14, color: "#666", outline: "none" }} />
             <button onClick={agregarProducto} style={{ background: "#fff", color: "#000", border: "1.5px solid #9ca3af", padding: "6px 10px", borderRadius: 6, fontWeight: "bold", fontSize: 18, lineHeight: 1 }}>+</button>
             <button onClick={agregarProducto} style={{ background: "#00bfa6", color: "#fff", border: "none", padding: "10px 14px", borderRadius: 8, fontWeight: "bold", fontSize: 14 }}>Anotar</button>
           </div>
@@ -443,7 +453,7 @@ export default function Page() {
               </span>
             </button>
           </div>
-          <div style={{ position: "relative", border: "2px solid #0f766e", borderRadius: 14, padding: "10px 10px 8px", marginTop: 6, background: "#fff", boxSizing: "border-box" }}>
+          <div style={{ position: "relative", border: "2px solid #0f766e", borderRadius: 14, padding: "10px 10px 8px", marginTop: 6, background: "#fff", boxSizing: "border-box", minHeight: 52 }}>
             {simboloFiltrar(mostrarBuscadorRespuestas, () => { setMostrarRespuestas(true); setMostrarBuscadorRespuestas(!mostrarBuscadorRespuestas); })}
             {mostrarRespuestas && (
               <>
@@ -453,7 +463,7 @@ export default function Page() {
                     {consultasFiltradas.length === 0 && <p style={{ fontSize: 13, color: "#666", textAlign: "center", margin: "12px 0 6px" }}>No hay consultas.</p>}
                     {consultasFiltradas.length > 0 && (
                       <section>
-                        <div key={localidad + distrito + busquedaConsulta} ref={carruselConsultaRef} className="deslizar" style={estiloDeslizar} onScroll={(e) => alDesplazar(e, consultasFiltradas.length, setPaginaConsulta, setProgresoConsulta, "consulta")} onPointerDown={empezarArrastreRaton} onPointerMove={moverArrastreRaton} onPointerUp={terminarArrastreRaton} onPointerCancel={terminarArrastreRaton} onClickCapture={evitarClicTrasArrastrar}>
+                        <div key={localidad + distrito} ref={carruselConsultaRef} className="deslizar" style={estiloDeslizar} onScroll={(e) => alDesplazar(e, consultasFiltradas.length, setPaginaConsulta, setProgresoConsulta, "consulta")} onPointerDown={empezarArrastreRaton} onPointerMove={moverArrastreRaton} onPointerUp={terminarArrastreRaton} onPointerCancel={terminarArrastreRaton} onClickCapture={evitarClicTrasArrastrar}>
                           {consultasFiltradas.map((f, idx) => (
                             <div key={f[4]} style={estiloHoja}>
                               {f[5] && <p style={{ margin: "10px 0 0", fontSize: 12, fontWeight: "bold", color: "#0f766e", background: "#f0fdfa", padding: "5px 8px", borderRadius: 8, textAlign: "center" }}>📍 Distrito: {f[5]}</p>}
