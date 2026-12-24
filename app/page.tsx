@@ -74,8 +74,6 @@ export default function Page() {
   const [mostrarMisConsultasEscribir, setMostrarMisConsultasEscribir] = useState(false);
   const [paginaFarmacia, setPaginaFarmacia] = useState(0);
   const [paginaConsulta, setPaginaConsulta] = useState(0);
-  const [progresoFarmacia, setProgresoFarmacia] = useState(0);
-  const [progresoConsulta, setProgresoConsulta] = useState(0);
   const [manoFarmacia, setManoFarmacia] = useState(true);
   const [manoConsulta, setManoConsulta] = useState(true);
   const [mostrarAvisoUbicacion, setMostrarAvisoUbicacion] = useState(false);
@@ -86,11 +84,7 @@ export default function Page() {
   const ignorandoScrollRef = useRef(false);
   const escribiendoEnBuscadorRef = useRef(false);
   const posicionScrollRef = useRef<number | null>(null);
-  const colocandoHojaRef = useRef<{ farmacia: any; consulta: any }>({ farmacia: null, consulta: null });
-  const carruselFarmaciaRef = useRef<HTMLDivElement | null>(null);
-  const carruselConsultaRef = useRef<HTMLDivElement | null>(null);
-  const arrastreRef = useRef<{ activo: boolean; inicioX: number; inicioScroll: number; movido: boolean }>({ activo: false, inicioX: 0, inicioScroll: 0, movido: false });
-  const ultimaPaginaRef = useRef<{ farmacia: number; consulta: number }>({ farmacia: 0, consulta: 0 });
+  const inicioBarraRef = useRef<{ farmacia: { x: number; pagina: number } | null; consulta: { x: number; pagina: number } | null }>({ farmacia: null, consulta: null });
   const deslizamientosRef = useRef<{ farmacia: number; consulta: number }>({ farmacia: 0, consulta: 0 });
   const [mostrarRespuestas, setMostrarRespuestas] = useState(true);
   const [llamadaPendiente, setLlamadaPendiente] = useState<string[] | null>(null);
@@ -110,9 +104,9 @@ export default function Page() {
   const terminarLlamadaPendiente = (resultado: string) => { if (!llamadaPendiente) return; setResultadosLlamada({ ...resultadosLlamada, [llamadaPendiente[4]]: resultado }); try { localStorage.removeItem("farmacerca_llamada_pendiente"); } catch (e) {} setLlamadaPendiente(null); };
   useEffect(() => { try { localStorage.setItem("farmacerca_busquedas", JSON.stringify(busquedasGuardadas)); } catch (e) {} }, [busquedasGuardadas]);
   useEffect(() => { try { localStorage.setItem("farmacerca_llamadas", JSON.stringify(resultadosLlamada)); } catch (e) {} }, [resultadosLlamada]);
-  useEffect(() => { setPaginaFarmacia(0); setPaginaConsulta(0); setProgresoFarmacia(0); setProgresoConsulta(0); ultimaPaginaRef.current = { farmacia: 0, consulta: 0 }; if (carruselFarmaciaRef.current) carruselFarmaciaRef.current.scrollLeft = 0; if (carruselConsultaRef.current) carruselConsultaRef.current.scrollLeft = 0; }, [localidad, distrito]);
-  useEffect(() => { if (carruselFarmaciaRef.current) carruselFarmaciaRef.current.scrollLeft = 0; }, [busquedaFarmacia]);
-  useEffect(() => { if (carruselConsultaRef.current) carruselConsultaRef.current.scrollLeft = 0; }, [busquedaConsulta]);
+  useEffect(() => { setPaginaFarmacia(0); setPaginaConsulta(0); }, [localidad, distrito]);
+  useEffect(() => { setPaginaFarmacia(0); }, [busquedaFarmacia]);
+  useEffect(() => { setPaginaConsulta(0); }, [busquedaConsulta]);
   useEffect(() => { setDistrito(""); setErrorDistrito(false); }, [localidad]);
   useEffect(() => {
     const cerrarAlSubirBajar = () => {
@@ -170,7 +164,7 @@ export default function Page() {
   const filtradas = filtradasCiudad.filter((f) => !distrito || f[5] === distrito);
   const tres = filtradas;
   const ciudadYaElegida = localidad !== "" && busquedaCiudad === localidad;
-  const sugerencias = ciudadYaElegida ? localidades : busquedaCiudad.trim() === "" ? localidades : localidades.filter((l) => normalizar(l).includes(normalizar(busquedaCiudad)));
+  const sugerencias = ciudadYaElegida ? localidades : busquedaCiudad.trim() === "" ? localidades : localidades.filter((l) => normalizar(l).startsWith(normalizar(busquedaCiudad)));
   const ordenarFarmacias = (lista: string[][]) => [...lista].sort((a, b) => localidad === "Málaga" ? (a[5] || "").localeCompare(b[5] || "") || a[0].localeCompare(b[0]) : a[0].localeCompare(b[0]));
   const farmaciasDistrito = ordenarFarmacias(filtradas);
   const farmaciasFiltradasBusqueda = ordenarFarmacias(filtradas.filter((f) => !busquedaFarmacia.trim() || normalizar(f[0] + " " + f[2] + " " + f[1] + " " + (f[5] || "")).includes(normalizar(busquedaFarmacia))));
@@ -178,6 +172,8 @@ export default function Page() {
   const consultasFiltradas = filtradas.filter((f) => !busquedaConsulta.trim() || normalizar(f[0] + " " + f[2] + " " + f[1] + " " + (f[5] || "") + " " + productos.join(" ")).includes(normalizar(busquedaConsulta)));
   const paginaFarmaciaSegura = farmaciasFiltradasBusqueda.length === 0 ? 0 : Math.min(Math.max(paginaFarmacia, 0), farmaciasFiltradasBusqueda.length - 1);
   const paginaConsultaSegura = consultasFiltradas.length === 0 ? 0 : Math.min(Math.max(paginaConsulta, 0), consultasFiltradas.length - 1);
+  const progresoFarmacia = farmaciasFiltradasBusqueda.length <= 1 ? 0 : paginaFarmaciaSegura / (farmaciasFiltradasBusqueda.length - 1);
+  const progresoConsulta = consultasFiltradas.length <= 1 ? 0 : paginaConsultaSegura / (consultasFiltradas.length - 1);
   const listaAutomaticaFarmacia = !listasCerradas && busquedaFarmacia.trim().length >= 1 ? farmaciasDistrito.filter((f) => normalizar(f[0] + " " + f[2] + " " + (f[5] || "")).includes(normalizar(busquedaFarmacia))).slice(0, 6) : [];
   const listaAutomaticaConsulta = !listasCerradas && busquedaConsulta.trim().length >= 1 ? consultasDistrito.filter((f) => normalizar(f[0] + " " + f[2] + " " + (f[5] || "") + " " + productos.join(" ")).includes(normalizar(busquedaConsulta))).slice(0, 6) : [];
   const sugerenciasProducto = (() => {
@@ -210,8 +206,8 @@ export default function Page() {
     });
     return mejorDistancia <= 2 ? mejor : txt;
   };
-  const cambiarBusquedaFarmacia = (v: string) => { setBusquedaFarmacia(v); setPaginaFarmacia(0); setProgresoFarmacia(0); setListasCerradas(false); };
-  const cambiarBusquedaConsulta = (v: string) => { setBusquedaConsulta(v); setPaginaConsulta(0); setProgresoConsulta(0); setListasCerradas(false); };
+  const cambiarBusquedaFarmacia = (v: string) => { setBusquedaFarmacia(v); setPaginaFarmacia(0); setListasCerradas(false); };
+  const cambiarBusquedaConsulta = (v: string) => { setBusquedaConsulta(v); setPaginaConsulta(0); setListasCerradas(false); };
   const elegirCiudad = (ciudad: string) => { setLocalidad(ciudad); setBusquedaCiudad(ciudad); setMostrarSugerencias(false); setErrorCiudad(false); setErrorDistrito(false); setEnviadasA([]); setTerminado(false); setSeleccionadas([]); setMostrarLista(true); posicionScrollRef.current = window.scrollY; };
   const subirA = (elemento: HTMLElement | null) => {
     ignorandoScrollRef.current = true;
@@ -275,7 +271,7 @@ export default function Page() {
   const estadoDeFarmacia = (f: string[]) => { if (modoSoloGuardia) return { texto: `Guardia - ${f[3] || "Hasta 9:00"}`, color: "#16a34a" }; if (festivo) return { texto: "Guardia - Hasta 9:00", color: "#16a34a" }; if (diurno) return { texto: `Abierta - ${f[3] || "8:00 - 21:30"}`, color: "#16a34a" }; return { texto: "Cerrada", color: "#ef4444" }; };
   const hace = (idx: number) => ["Hace 12 min", "Hace 1h", "Hace 2h"][idx % 3];
   const direccionLimpia = (f: string[]) => { if (!f[5]) return f[2]; if (normalizar(f[2]).includes(normalizar(f[5]))) return f[2]; return `${f[2]} - ${f[5]}`; };
-  const recordatorioDistrito = distrito ? `📍 Has elegido el distrito: ${distrito}` : localidad ? `📍 Has elegido: ${localidad}` : "";
+  const infoDistrito = (f: string[]) => f[5] ? `📍 Distrito: ${f[5]}` : "";
   const simboloFiltrar = (abierto: boolean, alPulsar: () => void) => (
     <button aria-label="Filtro" title="Filtro" onClick={() => { if (!pedirCiudad()) return; posicionScrollRef.current = window.scrollY; alPulsar(); }} style={{ position: "absolute", top: 8, right: 8, zIndex: 5, background: abierto ? "#00bfa6" : "#f0fdfa", color: abierto ? "#fff" : "#0f766e", border: "1.5px solid #00bfa6", borderRadius: 6, height: 36, padding: "0 10px", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, cursor: "pointer", fontWeight: "bold", fontSize: 13 }}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill={abierto ? "#fff" : "#0f766e"}><path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg>
@@ -287,72 +283,29 @@ export default function Page() {
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={abierto ? "#fff" : "#0f766e"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
     </button>
   );
-  const alDesplazar = (e: React.UIEvent<HTMLDivElement>, total: number, setPagina: (i: number) => void, setProgreso: (n: number) => void, tipo: "farmacia" | "consulta") => {
-    const el = e.currentTarget;
-    const maximo = el.scrollWidth - el.clientWidth;
-    setProgreso(maximo > 0 ? Math.min(1, Math.max(0, el.scrollLeft / maximo)) : 0);
-    const i = Math.round(el.scrollLeft / el.clientWidth);
-    if (i >= 0 && i < total) {
-      setPagina(i);
-      if (i !== ultimaPaginaRef.current[tipo]) {
-        ultimaPaginaRef.current[tipo] = i;
-        deslizamientosRef.current[tipo] += 1;
-        if (deslizamientosRef.current[tipo] >= 5) {
-          if (tipo === "farmacia") setManoFarmacia(false);
-          else setManoConsulta(false);
-        }
-      }
+  const irAPagina = (pagina: number, total: number, setPagina: (i: number) => void, tipo: "farmacia" | "consulta") => {
+    const destino = Math.min(Math.max(pagina, 0), Math.max(total - 1, 0));
+    setPagina(destino);
+    deslizamientosRef.current[tipo] += 1;
+    if (deslizamientosRef.current[tipo] >= 5) {
+      if (tipo === "farmacia") setManoFarmacia(false);
+      else setManoConsulta(false);
     }
-    if (colocandoHojaRef.current[tipo]) clearTimeout(colocandoHojaRef.current[tipo]);
-    colocandoHojaRef.current[tipo] = setTimeout(() => {
-      const destino = Math.round(el.scrollLeft / el.clientWidth) * el.clientWidth;
-      if (Math.abs(el.scrollLeft - destino) > 2) el.scrollTo({ left: destino, behavior: "smooth" });
-    }, 160);
   };
-  const empezarArrastreRaton = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "mouse") return;
-    arrastreRef.current = { activo: true, inicioX: e.clientX, inicioScroll: e.currentTarget.scrollLeft, movido: false };
-  };
-  const moverArrastreRaton = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "mouse" || !arrastreRef.current.activo) return;
-    const distancia = e.clientX - arrastreRef.current.inicioX;
-    if (Math.abs(distancia) > 5) arrastreRef.current.movido = true;
-    if (arrastreRef.current.movido) { e.preventDefault(); e.currentTarget.scrollLeft = arrastreRef.current.inicioScroll - distancia; }
-  };
-  const terminarArrastreRaton = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "mouse") return;
-    const el = e.currentTarget;
-    if (arrastreRef.current.movido) el.scrollTo({ left: Math.round(el.scrollLeft / el.clientWidth) * el.clientWidth, behavior: "smooth" });
-    arrastreRef.current.activo = false;
-    setTimeout(() => { arrastreRef.current.movido = false; }, 50);
-  };
-  const evitarClicTrasArrastrar = (e: React.MouseEvent) => { if (arrastreRef.current.movido) { e.preventDefault(); e.stopPropagation(); } };
-  const renderBarraDesplazamiento = (progreso: number, total: number, carruselRef: React.RefObject<HTMLDivElement | null>) => {
+  const renderBarraDesplazamiento = (progreso: number, total: number, pagina: number, setPagina: (i: number) => void, tipo: "farmacia" | "consulta") => {
     if (total <= 1) return null;
     const anchoIndicador = Math.max(14, 100 / total);
     const izquierda = progreso * (100 - anchoIndicador);
     const moverBarra = (e: React.PointerEvent<HTMLDivElement>) => {
-      const carrusel = carruselRef.current;
-      if (!carrusel) return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      const proporcion = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-      carrusel.scrollLeft = proporcion * (carrusel.scrollWidth - carrusel.clientWidth);
-    };
-    const empezarBarra = (e: React.PointerEvent<HTMLDivElement>) => {
-      e.currentTarget.setPointerCapture(e.pointerId);
-      if (carruselRef.current) carruselRef.current.style.scrollSnapType = "none";
-      moverBarra(e);
-    };
-    const terminarBarra = () => {
-      const carrusel = carruselRef.current;
-      if (!carrusel) return;
-      carrusel.style.scrollSnapType = "x proximity";
-      carrusel.scrollTo({ left: Math.round(carrusel.scrollLeft / carrusel.clientWidth) * carrusel.clientWidth, behavior: "smooth" });
+      const inicio = inicioBarraRef.current[tipo];
+      if (!inicio) return;
+      const pasos = Math.round((e.clientX - inicio.x) / 90);
+      irAPagina(inicio.pagina + pasos, total, setPagina, tipo);
     };
     return (
-      <div aria-label="Barra de desplazamiento" onPointerDown={empezarBarra} onPointerMove={(e) => { if (e.buttons > 0) moverBarra(e); }} onPointerUp={terminarBarra} onPointerCancel={terminarBarra} style={{ position: "relative", height: 36, margin: "2px 2px 0", cursor: "grab", touchAction: "none" }}>
+      <div aria-label="Barra de desplazamiento" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); inicioBarraRef.current[tipo] = { x: e.clientX, pagina }; }} onPointerMove={(e) => { if (e.buttons > 0) moverBarra(e); }} onPointerUp={() => { inicioBarraRef.current[tipo] = null; }} onPointerCancel={() => { inicioBarraRef.current[tipo] = null; }} style={{ position: "relative", height: 36, margin: "2px 2px 0", cursor: "grab", touchAction: "none" }}>
         <div style={{ position: "absolute", left: 0, right: 0, top: 15, height: 6, borderRadius: 999, background: "#e5e7eb" }} />
-        <div style={{ position: "absolute", left: `${izquierda}%`, top: 13, width: `${anchoIndicador}%`, height: 10, borderRadius: 999, background: "#00bfa6" }} />
+        <div style={{ position: "absolute", left: `${izquierda}%`, top: 13, width: `${anchoIndicador}%`, height: 10, borderRadius: 999, background: "#00bfa6", transition: "left 1.1s ease" }} />
       </div>
     );
   };
@@ -447,11 +400,12 @@ export default function Page() {
           {lista.map((f, i) => (<span key={f[4]} style={{ width: 8, height: 8, borderRadius: "50%", background: i === pagina ? colorFilo(pagina) : "#d1d5db", display: "inline-block" }}></span>))}
         </div>
       )}
-      <p style={{ fontSize: 12, color: "#0f766e", fontWeight: "bold", textAlign: "center", margin: "5px 0 0" }}>{mostrarMano && <span className="flecha-movil">👆 ↔ </span>}Desliza con el dedo para ver la siguiente</p>
+      <p style={{ fontSize: 12, color: "#0f766e", fontWeight: "bold", textAlign: "center", margin: "5px 0 0" }}>{mostrarMano && <span className="flecha-movil">👆 ↔ </span>}Desliza la barra para ver la siguiente</p>
     </>
   );
-  const estiloDeslizar: React.CSSProperties = { display: "flex", overflowX: "auto", overflowY: "hidden", scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", marginTop: 8, cursor: "grab", userSelect: "none", background: "#fff", touchAction: "pan-x pan-y", overscrollBehaviorX: "contain" };
-  const estiloHoja: React.CSSProperties = { flex: "0 0 100%", minWidth: "100%", scrollSnapAlign: "start", boxSizing: "border-box", background: "#fff" };
+  const estiloVentana: React.CSSProperties = { overflow: "hidden", marginTop: 8, background: "#fff", touchAction: "pan-y", userSelect: "none" };
+  const estiloDeslizar = (pagina: number): React.CSSProperties => ({ display: "flex", transform: `translateX(-${pagina * 100}%)`, transition: "transform 1.1s ease", background: "#fff" });
+  const estiloHoja: React.CSSProperties = { flex: "0 0 100%", minWidth: "100%", boxSizing: "border-box", background: "#fff" };
   const nombreFarmaciaPorClave = (clave: string) => farmaciasLista.find((f) => f[4] === clave)?.[0] || guardiasLista.find((f) => f[4] === clave)?.[0] || "Farmacia";
   const soloBusquedasLlamadas = mostrarMisConsultasLlamadas || (mostrarBuscador && listaAutomaticaFarmacia.length > 0);
   const soloBusquedasEscribir = mostrarMisConsultasEscribir || (mostrarBuscadorRespuestas && listaAutomaticaConsulta.length > 0);
@@ -483,7 +437,7 @@ export default function Page() {
             <button onClick={() => setMostrarSugerencias(!mostrarSugerencias)} style={{ position: "absolute", right: 14, top: 13, background: "transparent", color: "#0f766e", border: "none", fontSize: 14, fontWeight: "bold", zIndex: 3 }}>▼</button>
             {mostrarSugerencias && (
               <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#fff", border: rojoCiudad ? "2px solid #dc2626" : "2px solid #0f766e", borderTop: "none", borderRadius: "0 0 12px 12px", maxHeight: 220, overflowY: "auto", zIndex: 20 }}>
-                {sugerencias.length === 0 && <div style={{ padding: 12, fontSize: 14, color: "#666" }}>No hay ninguna ciudad con ese nombre. Prueba con otra.</div>}
+                {sugerencias.length === 0 && <div style={{ padding: 12, fontSize: 14, color: "#666" }}>No hay ninguna ciudad que empiece así. Prueba con otra letra.</div>}
                 {sugerencias.map((l) => (<div key={l} onClick={() => elegirCiudad(l)} style={{ padding: "12px 14px", borderBottom: "1px solid #eee", fontSize: 16, cursor: "pointer", background: localidad === l ? "#f0fdf4" : "#fff", fontWeight: localidad === l ? "bold" : "normal" }}>{l} <span style={{ color: "#16a34a", fontSize: 13 }}>({listaActiva.filter((f) => f[1] === l).length})</span></div>))}
               </div>
             )}
@@ -509,7 +463,7 @@ export default function Page() {
                 <span style={{ fontSize: 17, fontWeight: "bold" }}>Lista telefónica</span>
               </button>
             </div>
-            {mostrarLista && recordatorioDistrito && !mostrarBuscador && !mostrarMisConsultasLlamadas && <p style={{ fontSize: 12, fontWeight: "bold", color: "#0f766e", margin: "6px 0 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{recordatorioDistrito}</p>}
+            {mostrarLista && localidad && !mostrarBuscador && !mostrarMisConsultasLlamadas && farmaciasFiltradasBusqueda.length > 0 && <p style={{ fontSize: 13, fontWeight: "bold", color: "#0f766e", margin: "6px 0 0" }}>Farmacia {paginaFarmaciaSegura + 1}</p>}
             {mostrarLista && (
               <>
                 {mostrarMisConsultasLlamadas && (
@@ -526,7 +480,7 @@ export default function Page() {
                 )}
                 {!mostrarMisConsultasLlamadas && mostrarBuscador && (
                   <>
-                    {renderBuscador(busquedaFarmacia, cambiarBusquedaFarmacia, guardarBusqueda, listaAutomaticaFarmacia, (f) => { setBusquedaFarmacia(f[0]); setListasCerradas(true); setPaginaFarmacia(0); setProgresoFarmacia(0); })}
+                    {renderBuscador(busquedaFarmacia, cambiarBusquedaFarmacia, guardarBusqueda, listaAutomaticaFarmacia, (f) => { setBusquedaFarmacia(f[0]); setListasCerradas(true); setPaginaFarmacia(0); })}
                     {!soloBusquedasLlamadas && busquedasGuardadas.length > 0 && (
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center", marginTop: 8 }}>
                         {busquedasGuardadas.map((b) => (
@@ -544,15 +498,17 @@ export default function Page() {
                     {farmaciasFiltradasBusqueda.length === 0 && <p style={{ fontSize: 13, color: "#666", textAlign: "center", margin: "12px 0 6px" }}>No hay farmacias con ese nombre en {localidad}.</p>}
                     {farmaciasFiltradasBusqueda.length > 0 && (
                       <section>
-                        <div key={localidad + distrito} ref={carruselFarmaciaRef} className="deslizar" style={estiloDeslizar} onScroll={(e) => alDesplazar(e, farmaciasFiltradasBusqueda.length, setPaginaFarmacia, setProgresoFarmacia, "farmacia")} onPointerDown={empezarArrastreRaton} onPointerMove={moverArrastreRaton} onPointerUp={terminarArrastreRaton} onPointerCancel={terminarArrastreRaton} onClickCapture={evitarClicTrasArrastrar}>
-                          {farmaciasFiltradasBusqueda.map((f, idx) => (
-                            <div key={f[4]} style={estiloHoja}>
-                              {f[5] && <p style={{ margin: "10px 0 0", fontSize: 12, fontWeight: "bold", color: "#0f766e", background: "#f0fdfa", padding: "5px 8px", borderRadius: 8, textAlign: "center" }}>📍 Distrito: {f[5]}</p>}
-                              {renderFarmacia(f, idx)}
-                            </div>
-                          ))}
+                        <div style={estiloVentana}>
+                          <div style={estiloDeslizar(paginaFarmaciaSegura)}>
+                            {farmaciasFiltradasBusqueda.map((f, idx) => (
+                              <div key={f[4]} style={estiloHoja}>
+                                {infoDistrito(f) && <p style={{ margin: "10px 0 0", fontSize: 12, fontWeight: "bold", color: "#0f766e", background: "#f0fdfa", padding: "5px 8px", borderRadius: 8, textAlign: "center" }}>{infoDistrito(f)}</p>}
+                                {renderFarmacia(f, idx)}
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                        {renderBarraDesplazamiento(progresoFarmacia, farmaciasFiltradasBusqueda.length, carruselFarmaciaRef)}
+                        {renderBarraDesplazamiento(progresoFarmacia, farmaciasFiltradasBusqueda.length, paginaFarmaciaSegura, setPaginaFarmacia, "farmacia")}
                         {puntitos(paginaFarmaciaSegura, farmaciasFiltradasBusqueda.length, farmaciasFiltradasBusqueda, manoFarmacia)}
                       </section>
                     )}
@@ -602,7 +558,7 @@ export default function Page() {
             </button>
           </div>
           <div onClick={() => { if (!localidad || (esMalaga && !distrito)) pedirCiudad(); }} style={{ position: "relative", border: "2px solid #0f766e", borderRadius: 14, padding: "48px 10px 8px", marginTop: 6, background: "#fff", boxSizing: "border-box", minHeight: 52 }}>
-            {recordatorioDistrito && !mostrarBuscadorRespuestas && !mostrarMisConsultasEscribir && <span style={{ position: "absolute", top: 12, left: 10, right: 148, fontSize: 12, fontWeight: "bold", color: "#0f766e", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{recordatorioDistrito}</span>}
+            {localidad && !mostrarBuscadorRespuestas && !mostrarMisConsultasEscribir && consultasFiltradas.length > 0 && <span style={{ position: "absolute", top: 12, left: 10, fontSize: 13, fontWeight: "bold", color: "#0f766e" }}>Farmacia {paginaConsultaSegura + 1}</span>}
             {simboloMisConsultas(mostrarMisConsultasEscribir, () => { setMostrarRespuestas(true); setMostrarBuscadorRespuestas(false); setMostrarMisConsultasEscribir(!mostrarMisConsultasEscribir); })}
             {simboloFiltrar(mostrarBuscadorRespuestas, () => { setMostrarRespuestas(true); setMostrarMisConsultasEscribir(false); setMostrarBuscadorRespuestas(mostrarMisConsultasEscribir ? true : !mostrarBuscadorRespuestas); })}
             {mostrarRespuestas && (
@@ -619,21 +575,23 @@ export default function Page() {
                     ))}
                   </div>
                 )}
-                {!mostrarMisConsultasEscribir && mostrarBuscadorRespuestas && renderBuscador(busquedaConsulta, cambiarBusquedaConsulta, () => {}, listaAutomaticaConsulta, (f) => { setBusquedaConsulta(f[0]); setListasCerradas(true); setPaginaConsulta(0); setProgresoConsulta(0); })}
+                {!mostrarMisConsultasEscribir && mostrarBuscadorRespuestas && renderBuscador(busquedaConsulta, cambiarBusquedaConsulta, () => {}, listaAutomaticaConsulta, (f) => { setBusquedaConsulta(f[0]); setListasCerradas(true); setPaginaConsulta(0); })}
                 {!soloBusquedasEscribir && (!localidad ? <p style={{ fontSize: 13, textAlign: "center", margin: "12px 0 6px" }}>👆 Primero elige tu ciudad o pedanía arriba.</p> : (
                   <>
                     {consultasFiltradas.length === 0 && <p style={{ fontSize: 13, color: "#666", textAlign: "center", margin: "12px 0 6px" }}>No hay consultas.</p>}
                     {consultasFiltradas.length > 0 && (
                       <section>
-                        <div key={localidad + distrito} ref={carruselConsultaRef} className="deslizar" style={estiloDeslizar} onScroll={(e) => alDesplazar(e, consultasFiltradas.length, setPaginaConsulta, setProgresoConsulta, "consulta")} onPointerDown={empezarArrastreRaton} onPointerMove={moverArrastreRaton} onPointerUp={terminarArrastreRaton} onPointerCancel={terminarArrastreRaton} onClickCapture={evitarClicTrasArrastrar}>
-                          {consultasFiltradas.map((f, idx) => (
-                            <div key={f[4]} style={estiloHoja}>
-                              {f[5] && <p style={{ margin: "10px 0 0", fontSize: 12, fontWeight: "bold", color: "#0f766e", background: "#f0fdfa", padding: "5px 8px", borderRadius: 8, textAlign: "center" }}>📍 Distrito: {f[5]}</p>}
-                              {renderConsulta(f, idx)}
-                            </div>
-                          ))}
+                        <div style={estiloVentana}>
+                          <div style={estiloDeslizar(paginaConsultaSegura)}>
+                            {consultasFiltradas.map((f, idx) => (
+                              <div key={f[4]} style={estiloHoja}>
+                                {infoDistrito(f) && <p style={{ margin: "10px 0 0", fontSize: 12, fontWeight: "bold", color: "#0f766e", background: "#f0fdfa", padding: "5px 8px", borderRadius: 8, textAlign: "center" }}>{infoDistrito(f)}</p>}
+                                {renderConsulta(f, idx)}
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                        {renderBarraDesplazamiento(progresoConsulta, consultasFiltradas.length, carruselConsultaRef)}
+                        {renderBarraDesplazamiento(progresoConsulta, consultasFiltradas.length, paginaConsultaSegura, setPaginaConsulta, "consulta")}
                         {puntitos(paginaConsultaSegura, consultasFiltradas.length, consultasFiltradas, manoConsulta)}
                       </section>
                     )}
