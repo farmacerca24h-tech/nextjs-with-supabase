@@ -51,6 +51,9 @@ export default function Page() {
   const [mostrarSugerenciasProducto, setMostrarSugerenciasProducto] = useState(false);
   const [productos, setProductos] = useState<string[]>([]);
   const [errorProducto, setErrorProducto] = useState("");
+  const [errorEscribirProducto, setErrorEscribirProducto] = useState(false);
+  const [anotacionesFinalizadas, setAnotacionesFinalizadas] = useState(false);
+  const [errorFinalizar, setErrorFinalizar] = useState(false);
   const [respuestas, setRespuestas] = useState<{ [key: number]: string }>({});
   const [respuestasFarmacia, setRespuestasFarmacia] = useState<{ [key: string]: string }>({});
   const [noConsultables, setNoConsultables] = useState<{ [key: string]: string[] }>({});
@@ -82,6 +85,8 @@ export default function Page() {
   const [buscandoUbicacion, setBuscandoUbicacion] = useState(false);
   const [mensajeUbicacion, setMensajeUbicacion] = useState("");
   const ciudadRef = useRef<HTMLInputElement | null>(null);
+  const productoRef = useRef<HTMLInputElement | null>(null);
+  const finalizarRef = useRef<HTMLButtonElement | null>(null);
   const distritoRef = useRef<HTMLDivElement | null>(null);
   const ignorandoScrollRef = useRef(false);
   const escribiendoEnBuscadorRef = useRef(false);
@@ -257,9 +262,17 @@ export default function Page() {
   };
   const guardarBusqueda = () => { const q = busquedaFarmacia.trim(); if (!q) return; if (!busquedasGuardadas.some((b) => normalizar(b) === normalizar(q))) setBusquedasGuardadas([q, ...busquedasGuardadas].slice(0, 20)); };
   const esProductoValido = (txt: string) => { const n = normalizar(txt); if (n.length < 3) return false; if (PALABRAS_NO_PRODUCTO.includes(n)) return false; return true; };
-  const agregarProducto = () => { if (!pedirCiudad()) return; const limpio = corregirProducto(texto.trim()); if (!limpio) return; if (productos.some((p) => normalizar(p) === normalizar(limpio))) { setErrorProducto("Ese producto ya lo has puesto, no se repite."); setTimeout(() => setErrorProducto(""), 3000); return; } if (!esProductoValido(limpio)) { setErrorProducto("Solo puedes escribir un producto de farmacia, por ejemplo: Paracetamol, Ibuprofeno, Synalar..."); setTimeout(() => setErrorProducto(""), 4000); return; } setErrorProducto(""); setProductos([...productos, limpio]); setTexto(""); setMostrarSugerenciasProducto(false); setTerminado(false); };
+  const agregarProducto = () => { if (!pedirCiudad()) return; const limpio = corregirProducto(texto.trim()); if (!limpio) { setErrorEscribirProducto(true); subirA(productoRef.current); return; } if (productos.some((p) => normalizar(p) === normalizar(limpio))) { setErrorProducto("Ese producto ya lo has puesto, no se repite."); setTimeout(() => setErrorProducto(""), 3000); return; } if (!esProductoValido(limpio)) { setErrorProducto("Solo puedes escribir un producto de farmacia, por ejemplo: Paracetamol, Ibuprofeno, Synalar..."); setTimeout(() => setErrorProducto(""), 4000); return; } setErrorProducto(""); setErrorEscribirProducto(false); setAnotacionesFinalizadas(false); setErrorFinalizar(false); setProductos([...productos, limpio]); setTexto(""); setMostrarSugerenciasProducto(false); setTerminado(false); };
+  const finalizarAnotaciones = () => { if (productos.length === 0) { setErrorEscribirProducto(true); subirA(productoRef.current); return; } setAnotacionesFinalizadas(true); setErrorFinalizar(false); setTerminado(true); };
   const yaConsultadoNo = (f: string[]) => { const bloqueados = noConsultables[f[4]] || []; return productos.length > 0 && productos.every((p) => bloqueados.some((b) => normalizar(b) === normalizar(p))); };
-  const consultarFarmacia = (f: string[]) => { if (!pedirCiudad()) return; if (yaConsultadoNo(f)) return; setTerminado(false); if (!enviadasA.includes(f[4])) setEnviadasA([...enviadasA, f[4]]); };
+  const consultarFarmacia = (f: string[]) => {
+    if (!pedirCiudad()) return;
+    if (productos.length === 0) { setErrorEscribirProducto(true); subirA(productoRef.current); return; }
+    if (!anotacionesFinalizadas) { setErrorFinalizar(true); subirA(finalizarRef.current); return; }
+    if (yaConsultadoNo(f)) return;
+    setTerminado(false);
+    if (!enviadasA.includes(f[4])) setEnviadasA([...enviadasA, f[4]]);
+  };
   const responderComoFarmacia = (f: string[], idx: number, respuesta: string) => {
     setRespuestas({ ...respuestas, [idx]: respuesta });
     setRespuestasFarmacia({ ...respuestasFarmacia, [f[4]]: respuesta });
@@ -280,6 +293,7 @@ export default function Page() {
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&color=16a34a&data=${encodeURIComponent(urlActual || "https://farmacerca24h.es")}`;
   const rojoCiudad = errorCiudad && !localidad;
   const rojoDistrito = errorDistrito && esMalaga && !distrito;
+  const rojoProducto = errorEscribirProducto && productos.length === 0;
   const estiloCaja: React.CSSProperties = { background: "#fff", border: "1.5px solid #e5e7eb", borderRadius: 12, padding: "14px 6px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, cursor: "pointer", textAlign: "center" };
   const coloresFilo = ["#00bfa6", "#16a34a", "#0ea5e9", "#0f766e", "#22c55e", "#0369a1", "#14b8a6", "#15803d"];
   const colorFilo = (pagina: number) => coloresFilo[pagina % coloresFilo.length];
@@ -407,10 +421,10 @@ export default function Page() {
         </div>
         <div style={{ width: 1, minWidth: 1, background: "#d1d5db", alignSelf: "stretch" }} />
         <div style={{ flex: "1 1 50%", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "flex-start" }}>
-          <b style={{ fontSize: 12, lineHeight: "18px", display: "block" }}>Productos</b>
+          <b style={{ fontSize: 12, lineHeight: "18px", display: "block" }}>Productos anotados</b>
           {productos.length === 0 ? <span style={{ fontSize: 12, color: "#666", display: "block", marginTop: 4 }}>Escribe un producto arriba</span> : productos.map((p, i) => (<span key={i} style={{ fontSize: 13, display: "block", marginTop: 4 }}><b>{i + 1}.</b> {p} {icono}</span>))}
           {!resp && productos.length > 0 && <span style={{ fontSize: 12, color: "#666", display: "block", marginTop: 6 }}>Esperando respuesta…</span>}
-          {resp?.includes("OTRA MARCA") && <span style={{ fontSize: 12, color: "#666", display: "block", marginTop: 6 }}>👁️ No trabajamos con esa marca</span>}
+          {resp?.includes("OTRA MARCA") && <span style={{ fontSize: 12, color: "#666", display: "block", marginTop: 6 }}>👁️ No trabajamos con esa marca, pero le ofrecemos otra.</span>}
           {resp?.includes("DESABASTECIMIENTO") && <span style={{ fontSize: 12, color: "#92400e", display: "block", marginTop: 6 }}>⚠️ Problemas de desabastecimiento</span>}
         </div>
       </div>
@@ -453,6 +467,13 @@ export default function Page() {
   const soloBusquedasLlamadas = mostrarMisConsultasLlamadas || (mostrarBuscador && listaAutomaticaFarmacia.length > 0);
   const soloBusquedasEscribir = mostrarMisConsultasEscribir || (mostrarBuscadorRespuestas && listaAutomaticaConsulta.length > 0);
   const botonCruz = (alQuitar: () => void) => (<button aria-label="Quitar" onClick={(e) => { e.stopPropagation(); alQuitar(); }} style={{ border: "none", background: "none", fontSize: 13, cursor: "pointer", padding: "2px 4px", marginLeft: "auto" }}>❌</button>);
+  const significados = [
+    { simbolo: "✅", texto: "En stock", color: "#166534", fondo: "#dcfce7" },
+    { simbolo: "✏️", texto: "Bajo pedido", color: "#92400e", fondo: "#fef3c7" },
+    { simbolo: "👁️", texto: "Otra marca", color: "#374151", fondo: "#f3f4f6" },
+    { simbolo: "⚠️", texto: "Desabastecimiento", color: "#92400e", fondo: "#fffbeb" },
+    { simbolo: "❌", texto: "Sin stock", color: "#991b1b", fondo: "#fee2e2" },
+  ];
   return (
     <main style={{ maxWidth: 480, width: "100%", margin: "0 auto", padding: 12, fontFamily: "sans-serif", background: "#fff", boxSizing: "border-box", overflowX: "hidden", paddingBottom: 0 }}>
       <style>{`@keyframes deslizaFlecha{0%,100%{transform:translateX(-14px)}50%{transform:translateX(14px)}}.flecha-movil{display:inline-block;animation:deslizaFlecha 1.2s ease-in-out infinite}@keyframes moverLetras{0%,20%{transform:translateX(0)}80%,100%{transform:translateX(-55px)}}.letras-moviendose{animation:moverLetras 7s ease-in-out infinite alternate}.barra-gris::placeholder{color:#9ca3af;opacity:1}.deslizar::-webkit-scrollbar{display:none}`}</style>
@@ -567,15 +588,15 @@ export default function Page() {
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00bfa6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: 2, flexShrink: 0 }}><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><circle cx="8" cy="11.5" r="1" fill="#00bfa6" stroke="none"/><circle cx="12" cy="11.5" r="1" fill="#00bfa6" stroke="none"/><circle cx="16" cy="11.5" r="1" fill="#00bfa6" stroke="none"/></svg>
           </div>
           <div style={{ position: "relative", width: "100%" }}>
-            <div onClick={() => { if (!localidad || (esMalaga && !distrito)) pedirCiudad(); }} style={{ display: "flex", alignItems: "center", border: `2px solid ${localidad ? "#0f766e" : "#ccc"}`, borderRadius: 999, overflow: "hidden", background: localidad ? "#fff" : "#f5f5f5", width: "100%", boxSizing: "border-box", padding: "4px 4px 4px 10px", gap: 4 }}>
+            <div onClick={() => { if (!localidad || (esMalaga && !distrito)) pedirCiudad(); }} style={{ display: "flex", alignItems: "center", border: `2px solid ${rojoProducto ? "#dc2626" : localidad ? "#0f766e" : "#ccc"}`, borderRadius: 999, overflow: "hidden", background: rojoProducto ? "#fee2e2" : localidad ? "#fff" : "#f5f5f5", width: "100%", boxSizing: "border-box", padding: "4px 4px 4px 10px", gap: 4 }}>
               <span style={{ fontSize: 17 }}>🔍</span>
               <div style={{ position: "relative", flex: 1, minWidth: 0, overflow: "hidden" }}>
                 {!texto && (
                   <div style={{ position: "absolute", left: 0, right: 0, top: "50%", transform: "translateY(-50%)", overflow: "hidden", pointerEvents: "none" }}>
-                    <span className="letras-moviendose" style={{ display: "inline-block", whiteSpace: "nowrap", fontSize: 14, color: "#9ca3af" }}>Escribe el nombre del producto...</span>
+                    <span className={rojoProducto ? "" : "letras-moviendose"} style={{ display: "inline-block", whiteSpace: "nowrap", fontSize: 14, fontWeight: rojoProducto ? "bold" : "normal", color: rojoProducto ? "#991b1b" : "#9ca3af" }}>{rojoProducto ? "Escribir el producto" : "Escribe el nombre del producto..."}</span>
                   </div>
                 )}
-                <input value={texto} onChange={(e) => { cerrarRealizadas(); cerrarFiltros(); setTexto(e.target.value); setErrorProducto(""); setMostrarSugerenciasProducto(true); if (e.target.value && (!localidad || (esMalaga && !distrito))) pedirCiudad(); }} onKeyDown={(e) => { if (e.key === "Enter") { agregarProducto(); } }} onFocus={() => { cerrarRealizadas(); cerrarFiltros(); escribiendoEnBuscadorRef.current = true; setMostrarSugerenciasProducto(true); if (!localidad || (esMalaga && !distrito)) pedirCiudad(); }} onBlur={() => { setTimeout(() => { escribiendoEnBuscadorRef.current = false; posicionScrollRef.current = window.scrollY; }, 400); }} style={{ width: "100%", padding: "10px 2px", border: "none", background: "transparent", fontSize: 14, color: "#111", outline: "none", boxSizing: "border-box" }} />
+                <input ref={productoRef} value={texto} onChange={(e) => { cerrarRealizadas(); cerrarFiltros(); setErrorEscribirProducto(false); setTexto(e.target.value); setErrorProducto(""); setMostrarSugerenciasProducto(true); if (e.target.value && (!localidad || (esMalaga && !distrito))) pedirCiudad(); }} onKeyDown={(e) => { if (e.key === "Enter") { agregarProducto(); } }} onFocus={() => { cerrarRealizadas(); cerrarFiltros(); escribiendoEnBuscadorRef.current = true; setMostrarSugerenciasProducto(true); if (!localidad || (esMalaga && !distrito)) pedirCiudad(); }} onBlur={() => { setTimeout(() => { escribiendoEnBuscadorRef.current = false; posicionScrollRef.current = window.scrollY; }, 400); }} style={{ width: "100%", padding: "10px 2px", border: "none", background: "transparent", fontSize: 14, color: "#111", outline: "none", boxSizing: "border-box" }} />
               </div>
               <button onClick={agregarProducto} style={{ background: "#fff", color: "#000", border: "1.5px solid #9ca3af", padding: "6px 10px", borderRadius: 6, fontWeight: "bold", fontSize: 18, lineHeight: 1 }}>+</button>
               <button onClick={agregarProducto} style={{ background: "#00bfa6", color: "#fff", border: "none", padding: "10px 14px", borderRadius: 8, fontWeight: "bold", fontSize: 14 }}>Anotar</button>
@@ -583,7 +604,7 @@ export default function Page() {
             {mostrarSugerenciasProducto && sugerenciasProducto.length > 0 && (
               <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#fff", border: "1.5px solid #00bfa6", borderTop: "none", borderRadius: "0 0 12px 12px", zIndex: 30, overflowY: "auto", maxHeight: 220, boxShadow: "0 6px 14px rgba(0,0,0,0.12)" }}>
                 {sugerenciasProducto.map((p) => (
-                  <div key={p} onClick={() => { cerrarRealizadas(); cerrarFiltros(); setTexto(p); setMostrarSugerenciasProducto(false); }} style={{ padding: "10px 14px", borderBottom: "1px solid #eee", cursor: "pointer", fontSize: 14 }}>
+                  <div key={p} onClick={() => { cerrarRealizadas(); cerrarFiltros(); setErrorEscribirProducto(false); setTexto(p); setMostrarSugerenciasProducto(false); }} style={{ padding: "10px 14px", borderBottom: "1px solid #eee", cursor: "pointer", fontSize: 14 }}>
                     💊 {p}
                   </div>
                 ))}
@@ -591,15 +612,24 @@ export default function Page() {
             )}
           </div>
           {errorProducto && <p style={{ background: "#fee2e2", border: "1px solid #ef4444", padding: 8, borderRadius: 8, fontSize: 13, margin: "8px 0 0", color: "#991b1b", fontWeight: "bold" }}>⚠️ {errorProducto}</p>}
-          {productos.map((p, i) => (<div key={i} style={{ display: "flex", justifyContent: "space-between", background: "#f0fdf4", padding: 10, borderRadius: 10, marginTop: 8, border: "1px solid #bbf7d0" }}><span><b>{i + 1}.</b> {p}</span><button onClick={() => setProductos(productos.filter((_, x) => x !== i))} style={{ border: "none", background: "none", fontSize: 16 }}>❌</button></div>))}
+          {productos.map((p, i) => (<div key={i} style={{ display: "flex", justifyContent: "space-between", background: "#f0fdf4", padding: 10, borderRadius: 10, marginTop: 8, border: "1px solid #bbf7d0" }}><span><b>{i + 1}.</b> {p}</span><button onClick={() => { setProductos(productos.filter((_, x) => x !== i)); setAnotacionesFinalizadas(false); setTerminado(false); }} style={{ border: "none", background: "none", fontSize: 16 }}>❌</button></div>))}
+          {productos.length > 0 && (
+            <button ref={finalizarRef} onClick={finalizarAnotaciones} style={{ width: "100%", marginTop: 10, padding: "12px 6px", borderRadius: 10, fontWeight: "bold", fontSize: 15, cursor: "pointer", background: errorFinalizar && !anotacionesFinalizadas ? "#fee2e2" : anotacionesFinalizadas ? "#16a34a" : "#fff", color: errorFinalizar && !anotacionesFinalizadas ? "#991b1b" : anotacionesFinalizadas ? "#fff" : "#0f766e", border: `2px solid ${errorFinalizar && !anotacionesFinalizadas ? "#dc2626" : "#0f766e"}` }}>
+              {anotacionesFinalizadas ? "✅ Anotaciones finalizadas" : "Finalizar las Anotaciones"}
+            </button>
+          )}
           {terminado && <p style={{ background: "#dcfce7", border: "1.5px solid #16a34a", padding: 10, borderRadius: 10, fontSize: 14, fontWeight: "bold", textAlign: "center", margin: "8px 0 0" }}>Listo. Ya puedes tocar Consultar en la farmacia que quieras.</p>}
           <div style={{ margin: "12px 0 6px", textAlign: "left" }}>
-            <button onClick={() => { if (!pedirCiudad()) return; posicionScrollRef.current = window.scrollY; setMostrarRespuestas(!mostrarRespuestas); }} style={{ background: "none", border: "none", display: "flex", alignItems: "center", gap: 6, textAlign: "left", cursor: "pointer", padding: 0, width: "100%" }}>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <b style={{ fontSize: 15, display: "block", whiteSpace: "nowrap" }}>Anotaciones y respuestas de las farmacias:</b>
-                <span style={{ fontSize: 11, display: "block", whiteSpace: "nowrap", marginTop: 3 }}>✅ En stock&nbsp; <span style={{ color: "#dc2626" }}>❌ Sin stock</span>&nbsp; 👁️ Otra marca&nbsp; ⚠️ Desabastecimiento&nbsp; ✏️ Bajo pedido</span>
-              </span>
+            <button onClick={() => { if (!pedirCiudad()) return; posicionScrollRef.current = window.scrollY; setMostrarRespuestas(!mostrarRespuestas); }} style={{ background: "none", border: "none", display: "block", textAlign: "left", cursor: "pointer", padding: 0, width: "100%" }}>
+              <b style={{ fontSize: 15, display: "block" }}>Anotaciones y respuestas de las farmacias:</b>
             </button>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 7 }}>
+              {significados.map((s) => (
+                <span key={s.texto} style={{ display: "inline-flex", alignItems: "center", gap: 5, background: s.fondo, color: s.color, borderRadius: 999, padding: "4px 9px", fontSize: 12, fontWeight: "bold", whiteSpace: "nowrap" }}>
+                  <span style={{ fontSize: 13 }}>{s.simbolo}</span>{s.texto}
+                </span>
+              ))}
+            </div>
           </div>
           <div onClick={() => { if (!localidad || (esMalaga && !distrito)) pedirCiudad(); }} style={{ position: "relative", border: "2px solid #0f766e", borderRadius: 14, padding: "48px 10px 8px", marginTop: 6, background: "#fff", boxSizing: "border-box", minHeight: 52 }}>
             {localidad && consultasFiltradas.length > 0 && <span style={{ position: "absolute", top: 12, left: 10, fontSize: 13, fontWeight: "bold", color: "#0f766e" }}>Farmacia {paginaConsultaSegura + 1}</span>}
@@ -612,7 +642,7 @@ export default function Page() {
                     <b style={{ fontSize: 13, display: "block" }}>Consultas realizadas</b>
                     {productos.length === 0 && enviadasA.length === 0 && <span style={{ fontSize: 12, color: "#666", display: "block", marginTop: 4 }}>Todavía no tienes consultas realizadas.</span>}
                     {productos.map((p, i) => (
-                      <span key={p + i} style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 4, marginTop: 4 }}>💊 {p}{botonCruz(() => setProductos(productos.filter((_, x) => x !== i)))}</span>
+                      <span key={p + i} style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 4, marginTop: 4 }}>💊 {p}{botonCruz(() => { setProductos(productos.filter((_, x) => x !== i)); setAnotacionesFinalizadas(false); setTerminado(false); })}</span>
                     ))}
                     {enviadasA.map((clave) => (
                       <span key={clave} style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 4, marginTop: 4 }}>💬 Consultado: {nombreFarmaciaPorClave(clave)}{botonCruz(() => setEnviadasA(enviadasA.filter((x) => x !== clave)))}</span>
@@ -650,7 +680,7 @@ export default function Page() {
         <div>
           <p style={{ background: "#e0f2fe", padding: 10, borderRadius: 10 }}>🏪 <b>Vista FARMACIA - Prueba</b><br />Te ha llegado este WhatsApp al 634467345:</p>
           <div style={{ background: "#dcfce7", padding: 12, borderRadius: 12 }}><b>Hola, soy FarmaCerca 24h.</b><br />Cliente en {localidad || "Málaga"} ({horario}) pregunta:<br />{productos.length === 0 ? <i>1. Ibuprofeno 600mg - escribe un producto como cliente primero</i> : productos.map((p, i) => <div key={i}>{i + 1}. {p}</div>)}<p><b>¿Lo tienes? Elige una opción:</b></p></div>
-          {tres.slice(0, 3).map((f, idx) => (<div key={idx} style={{ border: "1px solid #ccc", borderRadius: 12, padding: 10, marginTop: 10 }}><b>{idx + 1}. {f[0]} - {f[1]}</b><div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}><button onClick={() => responderComoFarmacia(f, idx, "✅ TENGO")} style={{ flex: "1 1 30%", padding: 10, background: "#16a34a", color: "#fff", border: "none", borderRadius: 10, fontWeight: "bold" }}>✅ TENGO</button><button onClick={() => responderComoFarmacia(f, idx, "❌ NO TENGO")} style={{ flex: "1 1 30%", padding: 10, background: "#ef4444", color: "#fff", border: "none", borderRadius: 10, fontWeight: "bold" }}>❌ NO TENGO</button><button onClick={() => responderComoFarmacia(f, idx, "✏️ BAJO PEDIDO")} style={{ flex: "1 1 30%", padding: 10, background: "#f59e0b", color: "#fff", border: "none", borderRadius: 10, fontWeight: "bold" }}>✏️ PEDIDO</button><button onClick={() => responderComoFarmacia(f, idx, "👁️ OTRA MARCA")} style={{ flex: "1 1 45%", padding: 10, background: "#fff", color: "#000", border: "1.5px solid #9ca3af", borderRadius: 10, fontWeight: "bold" }}>👁️ No trabajamos con esa marca</button><button onClick={() => responderComoFarmacia(f, idx, "⚠️ DESABASTECIMIENTO")} style={{ flex: "1 1 45%", padding: 10, background: "#fef3c7", color: "#92400e", border: "1.5px solid #f59e0b", borderRadius: 10, fontWeight: "bold" }}>⚠️ Problemas de desabastecimiento</button></div></div>))}
+          {tres.slice(0, 3).map((f, idx) => (<div key={idx} style={{ border: "1px solid #ccc", borderRadius: 12, padding: 10, marginTop: 10 }}><b>{idx + 1}. {f[0]} - {f[1]}</b><div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}><button onClick={() => responderComoFarmacia(f, idx, "✅ TENGO")} style={{ flex: "1 1 30%", padding: 10, background: "#16a34a", color: "#fff", border: "none", borderRadius: 10, fontWeight: "bold" }}>✅ TENGO</button><button onClick={() => responderComoFarmacia(f, idx, "❌ NO TENGO")} style={{ flex: "1 1 30%", padding: 10, background: "#ef4444", color: "#fff", border: "none", borderRadius: 10, fontWeight: "bold" }}>❌ NO TENGO</button><button onClick={() => responderComoFarmacia(f, idx, "✏️ BAJO PEDIDO")} style={{ flex: "1 1 30%", padding: 10, background: "#f59e0b", color: "#fff", border: "none", borderRadius: 10, fontWeight: "bold" }}>✏️ PEDIDO</button><button onClick={() => responderComoFarmacia(f, idx, "👁️ OTRA MARCA")} style={{ flex: "1 1 45%", padding: 10, background: "#fff", color: "#000", border: "1.5px solid #9ca3af", borderRadius: 10, fontWeight: "bold" }}>👁️ No trabajamos con esa marca, pero le ofrecemos otra.</button><button onClick={() => responderComoFarmacia(f, idx, "⚠️ DESABASTECIMIENTO")} style={{ flex: "1 1 45%", padding: 10, background: "#fef3c7", color: "#92400e", border: "1.5px solid #f59e0b", borderRadius: 10, fontWeight: "bold" }}>⚠️ Problemas de desabastecimiento</button></div></div>))}
         </div>
       )}
       <div style={{ background: "#00bfa6", color: "#fff", textAlign: "center", padding: "14px 10px 18px", margin: "14px -12px -12px", fontSize: 13, lineHeight: 1.5 }}>
