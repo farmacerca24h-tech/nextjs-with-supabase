@@ -21,6 +21,7 @@ const IconoDiana = () => (<span style={{color:"#16a34a",fontSize:22}}>◎</span>
 
 export default function Page(){
   const [vista,setVista]=useState<"cliente"|"farmacia">("cliente");
+  const [hora,setHora]=useState(12);
   const [farmaciasDb,setFarmaciasDb]=useState<any[]>([]); const [guardiasDb,setGuardiasDb]=useState<any[]>([]);
   const [localidad,setLocalidad]=useState(""); const [busquedaCiudad,setBusquedaCiudad]=useState(""); const [distrito,setDistrito]=useState("");
   const [mostrarSugerencias,setMostrarSugerencias]=useState(false);
@@ -44,6 +45,7 @@ export default function Page(){
 
   useEffect(()=>{ try{
     setUrlActual(window.location.href); document.title="Farmacerca24h";
+    setHora(new Date().getHours()+new Date().getMinutes()/60);
     const c=localStorage.getItem("farmacerca_ciudad_siempre")||""; const d=localStorage.getItem("farmacerca_distrito_siempre")||"";
     if(c){ setLocalidad(c); setBusquedaCiudad(c); } if(d) setDistrito(d);
     const rl=localStorage.getItem("farmacerca_recientes_llamadas2"); if(rl) setRecientesLlamadas(JSON.parse(rl));
@@ -66,7 +68,6 @@ export default function Page(){
     if(!f.error&&f.data) setFarmaciasDb(f.data); if(!g.error&&g.data) setGuardiasDb(g.data);
   })(); },[]);
 
-  const hora=new Date().getHours()+new Date().getMinutes()/60;
   const soloGuardia=hora<9||hora>=21.5;
   const listaFarmacias=farmaciasDb.map((f:any)=>({clave:f.pharmacy_key,nombre:f.titular||"Farmacia",ciudad:f.localidad,direccion:`${f.direccion}${f.codigo_postal?" - "+f.codigo_postal:""}`,distrito:sinSector(f.sector||""),horario:f.horario_habitual||"8:00 - 21:30"}));
   const listaGuardias=guardiasDb.map((g:any)=>({clave:"guardia-"+g.id,nombre:g.titular||"Farmacia de Guardia",ciudad:g.localidad,direccion:g.direccion,distrito:sinSector(g.sector||""),horario:g.horario||"Guardia"}));
