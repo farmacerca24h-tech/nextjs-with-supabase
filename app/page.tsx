@@ -125,7 +125,7 @@ export default function Page() {
   useEffect(() => { try { localStorage.setItem("farmacerca_no_consultables_" + getAhoraMadrid().fecha, JSON.stringify(noConsultables)); } catch (e) {} }, [noConsultables]);
   useEffect(() => { try { localStorage.setItem("farmacerca_respuestas_farmacia", JSON.stringify(respuestasFarmacia)); } catch (e) {} }, [respuestasFarmacia]);
   useEffect(() => { setPaginaFarmacia(0); setPaginaConsulta(0); }, [localidad, distrito]);
-  useEffect(() => { setPaginaFarmacia(0); }, [busquedaFarmacia]);
+    useEffect(() => { setPaginaFarmacia(0); }, [busquedaFarmacia]);
   useEffect(() => { setPaginaConsulta(0); }, [busquedaConsulta]);
   useEffect(() => { setDistrito(""); setErrorDistrito(false); }, [localidad]);
   useEffect(() => {
@@ -260,7 +260,7 @@ export default function Page() {
       setNoConsultables({ ...noConsultables, [f[4]]: [...anteriores, ...nuevos] });
     }
     setVista("cliente");
-    if ((respuesta.includes("TENGO") && !respuesta.includes("NO")) || respuesta.includes("PEDIDO")) setPantallaNegra({ farmacia: f, idx, tipo: respuesta.includes("PEDIDO") ? "pedido" : "stock" });
+        if ((respuesta.includes("TENGO") && !respuesta.includes("NO")) || respuesta.includes("PEDIDO")) setPantallaNegra({ farmacia: f, idx, tipo: respuesta.includes("PEDIDO") ? "pedido" : "stock" });
   };
   const bloquearCliente = () => { setClienteBloqueado(true); try { localStorage.setItem("farmacerca_cliente_bloqueado", "1"); } catch (e) {} };
   const desbloquearCliente = () => { setClienteBloqueado(false); try { localStorage.removeItem("farmacerca_cliente_bloqueado"); } catch (e) {} };
@@ -347,7 +347,7 @@ export default function Page() {
         <span style={{ fontSize: 12, color: "#666", display: "block", lineHeight: 1.3, marginTop: 3 }}>{direccionLimpia(f)}</span>
         <span style={{ fontSize: 13, display: "flex", gap: 6, marginTop: 7 }}>
           <a href={`mailto:${emailDeFarmacia(f[0])}?subject=${encodeURIComponent("Consulta FarmaCerca 24h - " + f[0])}`} onClick={(e) => { e.stopPropagation(); if (!pedirCiudad()) e.preventDefault(); }} style={{ color: "#0f766e", textDecoration: "none", fontWeight: "bold" }}>✉️ Email</a><span style={{ color: "#999" }}>|</span>
-          <a href={`https://www.google.com/search?q=${encodeURIComponent(`Farmacia ${f[0]} ${f[2]} ${f[1]}`)}`} target="_blank" rel="noreferrer" onClick={(e) => { e.stopPropagation(); if (!pedirCiudad()) e.preventDefault(); }} style={{ color: "#0f766e", textDecoration: "none", fontWeight: "bold" }}>🌐 Web</a>
+                    <a href={`https://www.google.com/search?q=${encodeURIComponent(`Farmacia ${f[0]} ${f[2]} ${f[1]}`)}`} target="_blank" rel="noreferrer" onClick={(e) => { e.stopPropagation(); if (!pedirCiudad()) e.preventDefault(); }} style={{ color: "#0f766e", textDecoration: "none", fontWeight: "bold" }}>🌐 Web</a>
         </span>
         {resultadosLlamada[f[4]] && <span style={{ fontSize: 12, fontWeight: "bold", color: resultadosLlamada[f[4]].includes("NO") ? "#dc2626" : "#16a34a", display: "block", marginTop: 4 }}>📞 Llamada: {resultadosLlamada[f[4]]}</span>}
       </div>
@@ -430,7 +430,7 @@ export default function Page() {
     return (
     <main onClick={alTocarFuera} style={{ maxWidth: esAccesoDirecto ? 480 : 1100, width: "100%", margin: "0 auto", padding: 12, fontFamily: "sans-serif", background: "#fff", boxSizing: "border-box", overflowX: "hidden", paddingBottom: 24 }}>
       <style>{`html,body{scrollbar-width:none;-ms-overflow-style:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}@keyframes deslizaFlecha{0%,100%{transform:translateX(-14px)}50%{transform:translateX(14px)}}.flecha-movil{display:inline-block;animation:deslizaFlecha 1.2s ease-in-out infinite}@keyframes moverLetras{0%,20%{transform:translateX(0)}80%,100%{transform:translateX(-55px)}}.letras-moviendose{animation:moverLetras 7s ease-in-out infinite alternate}`}</style>
-      {mostrarRecuperar && (
+      {false && (
         <div style={{ background: "#f0fdfa", border: "2px solid #00bfa6", borderRadius: 12, padding: 12, marginBottom: 12, textAlign: "center" }}>
           <b style={{ display: "block", marginBottom: 8 }}>¿Quieres recuperar tu conversación?</b>
           <div style={{ display: "flex", gap: 8 }}><button onClick={recuperarConversacion} style={{ flex: 1, background: "#16a34a", color: "#fff", border: "none", padding: 11, borderRadius: 10, fontWeight: "bold" }}>Recuperar conversación</button><button onClick={empezarDeNuevo} style={{ flex: 1, background: "#fff", color: "#0f766e", border: "1.5px solid #00bfa6", padding: 11, borderRadius: 10, fontWeight: "bold" }}>Empezar de nuevo</button></div>
@@ -444,7 +444,7 @@ export default function Page() {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Compartir
           </button>
           <button onClick={() => setMostrarDescargar(true)} style={{ flex: 1, background: "#dcfce7", color: "#166534", border: "2px solid #16a34a", borderRadius: 10, padding: "10px 2px", fontWeight: "bold", fontSize: 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 7, cursor: "pointer" }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>Descargar
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>Descargar
           </button>
         </div>
         {compartido && <p style={{ fontSize: 12, color: "#16a34a", fontWeight: "bold", margin: 0 }}>Elige WhatsApp y mándalo.</p>}
@@ -482,7 +482,7 @@ export default function Page() {
         {mensajeUbicacion && <p style={{ fontSize: 13, color: "#0f766e", fontWeight: "bold", margin: "6px 4px 0" }}>{mensajeUbicacion}</p>}
         {renderDistrito()}
         {rojoDistrito && <p style={{ fontSize: 13, color: "#991b1b", fontWeight: "bold", margin: "6px 4px 0" }}>En Málaga tienes que elegir tu distrito para poder pasar a las farmacias.</p>}
-        <div onClick={() => { if (!localidad || (esMalaga && !distrito)) pedirCiudad(); }} style={{ display: "flex", alignItems: "center", gap: 8, margin: "14px 0 6px", cursor: "pointer" }}><span style={{ width: 28, height: 28, minWidth: 28, background: "#00bfa6", color: "#fff", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: "bold" }}>2</span><b style={{ fontSize: 19 }}>Llamar a las farmacias</b></div>
+        <div onClick={() => { if (!localidad || (esMalaga && !distrito)) pedirCiudad(); }} style={{ display: "flex", alignItems: "center", gap: 8, margin: "14px 0 6px", cursor: "pointer" }}><span style={{ width: 28, height: 28, minWidth: 28, background: "#00bfa6", color: "#fff", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: "bold" }}>2</span><b style={{ fontSize: 19 }}>Llamar a las farmacias</b><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1e88e5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
         <div onClick={() => { setCuadroLlamarAbierto(true); if (!localidad || (esMalaga && !distrito)) pedirCiudad(); }} style={{ position: "relative", border: "2px solid #0f766e", borderRadius: 14, padding: mostrarLista ? "10px 10px 34px" : "8px 8px 30px", background: "#fff", boxSizing: "border-box", width: mostrarLista ? "100%" : "82%", margin: mostrarLista ? "0" : "0 auto", maxHeight: mostrarLista ? 900 : 120, overflow: "hidden", transition: "max-height 1.2s ease, width 1.2s ease, padding 1.2s ease" }}>
           {simboloMisConsultas(mostrarMisConsultasLlamadas, () => { setMostrarLista(true); setMostrarBuscador(false); setMostrarMisConsultasLlamadas(!mostrarMisConsultasLlamadas); }, "Llamadas realizadas", cuadroLlamarAbierto)}
           {cuadroLlamarAbierto && simboloFiltrar(mostrarBuscador, () => { setMostrarLista(true); setMostrarMisConsultasLlamadas(false); setMostrarBuscadorRespuestas(false); setMostrarBuscador(mostrarMisConsultasLlamadas ? true : !mostrarBuscador); })}
@@ -508,14 +508,15 @@ export default function Page() {
             </>))}
           </>)}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "16px 0 6px" }}><span style={{ width: 28, height: 28, minWidth: 28, background: "#00bfa6", color: "#fff", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: "bold" }}>3</span><b style={{ fontSize: 19 }}>Escribe tu producto</b></div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "16px 0 6px" }}><span style={{ width: 28, height: 28, minWidth: 28, background: "#00bfa6", color: "#fff", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: "bold" }}>3</span><b style={{ fontSize: 19 }}>Escribir a las farmacias</b><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#00b39b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><circle cx="8" cy="11.5" r="0.6" fill="#00b39b"/><circle cx="12" cy="11.5" r="0.6" fill="#00b39b"/><circle cx="16" cy="11.5" r="0.6" fill="#00b39b"/></svg></div>
         <div style={{ position: "relative" }}>
+          {!texto && <div style={{ position: "absolute", left: 14, right: 110, top: 0, bottom: 0, display: "flex", alignItems: "center", overflow: "hidden", pointerEvents: "none", zIndex: 2 }}><span className="letras-moviendose" style={{ display: "inline-block", whiteSpace: "nowrap", fontSize: 16, color: "#9ca3af" }}>Nombre del producto</span></div>}
           <div style={{ display: "flex", gap: 8 }}>
-            <input ref={productoRef} value={texto} onChange={(e) => { setTexto(e.target.value); setMostrarSugerenciasProducto(true); }} onKeyDown={(e) => { if (e.key === "Enter") agregarProducto(); }} onFocus={() => { setMostrarLista(false); cerrarRecientesYFiltros(); }} placeholder="Ejemplo: Paracetamol" style={{ flex: 1, minWidth: 0, padding: "13px 14px", borderRadius: 12, border: rojoProducto ? "2px solid #dc2626" : "2px solid #0f766e", fontSize: 16, background: rojoProducto ? "#fee2e2" : "#fff", boxSizing: "border-box", outline: "none" }} />
+            <input ref={productoRef} value={texto} onChange={(e) => { setTexto(e.target.value); setMostrarSugerenciasProducto(true); }} onKeyDown={(e) => { if (e.key === "Enter") agregarProducto(); }} onFocus={() => { setMostrarLista(false); cerrarRecientesYFiltros(); }} placeholder="" style={{ flex: 1, minWidth: 0, padding: "13px 14px", borderRadius: 12, border: rojoProducto ? "2px solid #dc2626" : "2px solid #0f766e", fontSize: 16, background: rojoProducto ? "#fee2e2" : "#fff", boxSizing: "border-box", outline: "none" }} />
             <button onClick={agregarProducto} style={{ background: "#00bfa6", color: "#fff", border: "none", padding: "0 16px", borderRadius: 12, fontWeight: "bold", fontSize: 15 }}>Añadir</button>
           </div>
           {mostrarSugerenciasProducto && sugerenciasProducto.length > 0 && (
-            <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#fff", border: "1.5px solid #00bfa6", borderRadius: "0 0 12px 12px", zIndex: 20, overflow: "hidden" }}>
+                  <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#fff", border: "1.5px solid #00bfa6", borderRadius: "0 0 12px 12px", zIndex: 20, overflow: "hidden" }}>
               {sugerenciasProducto.map((p) => (<div key={p} onClick={() => { setTexto(p); setMostrarSugerenciasProducto(false); }} style={{ padding: "11px 14px", borderBottom: "1px solid #eee", cursor: "pointer", fontSize: 15 }}>{p}</div>))}
             </div>
           )}
@@ -568,7 +569,7 @@ export default function Page() {
             </div>
           ))}
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-            <button onClick={bloquearCliente} style={{ flex: 1, background: "#dc2626", color: "#fff", border: "none", padding: 12, borderRadius: 10, fontWeight: "bold" }}>🚫 Bloquear cliente</button>
+                        <button onClick={bloquearCliente} style={{ flex: 1, background: "#dc2626", color: "#fff", border: "none", padding: 12, borderRadius: 10, fontWeight: "bold" }}>🚫 Bloquear cliente</button>
             <button onClick={desbloquearCliente} style={{ flex: 1, background: "#fff", color: "#0f766e", border: "1.5px solid #00bfa6", padding: 12, borderRadius: 10, fontWeight: "bold" }}>Desbloquear</button>
           </div>
         </div>
@@ -620,7 +621,7 @@ export default function Page() {
             <b style={{ fontSize: 17, display: "block" }}>Descargar acceso directo</b>
             <p style={{ fontSize: 14, color: "#444" }}>Escanea el código o guarda esta página en tu pantalla de inicio desde el menú de tu navegador.</p>
             <img src={qrUrl} alt="Código QR de Farmacerca24h" style={{ width: 220, height: 220, maxWidth: "100%" }} />
-            <button onClick={() => setMostrarDescargar(false)} style={{ display: "block", width: "100%", padding: 12, borderRadius: 10, border: "none", background: "#16a34a", color: "#fff", fontWeight: "bold", marginTop: 10 }}>Cerrar</button>
+                        <button onClick={() => setMostrarDescargar(false)} style={{ display: "block", width: "100%", padding: 12, borderRadius: 10, border: "none", background: "#16a34a", color: "#fff", fontWeight: "bold", marginTop: 10 }}>Cerrar</button>
           </div>
         </div>
       )}
