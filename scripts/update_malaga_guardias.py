@@ -2,6 +2,8 @@ import os
 import re
 import time
 import unicodedata
+from difflib import SequenceMatcher
+from math import atan2, cos, radians, sin, sqrt
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
@@ -71,7 +73,82 @@ MUNICIPALITY_CANONICAL: Dict[str, str] = {
     "CASABERMEJA": "Casabermeja",
     "CUEVAS DE SAN MARCOS": "Cuevas de San Marcos",
     "MANILVA": "Manilva",
+    "LA CALA DEL MORAL": "La Cala del Moral",
+    "LA CALA DE MORAL": "La Cala del Moral",
+    "FUENTE DE PIEDRA": "Fuente de Piedra",
+    "COLMENAR": "Colmenar",
+    "HUMILLADERO": "Humilladero",
+    "CASARABONELA": "Casarabonela",
+    "RIOGORDO": "Riogordo",
+    "TOLOX": "Tolox",
+    "MOLLINA": "Mollina",
+
 }
+
+MUNICIPALITY_CENTERS: Dict[str, Tuple[float, float, float]] = {
+    "Málaga": (36.7213, -4.4214, 14.0),
+    "Campanillas": (36.7336, -4.5508, 6.0),
+    "Alhaurín de la Torre": (36.6625, -4.5608, 8.0),
+    "Alhaurín el Grande": (36.6431, -4.6872, 7.0),
+    "Ronda": (36.7423, -5.1671, 8.0),
+    "Arroyo de la Miel": (36.5975, -4.5356, 4.5),
+    "Benalmádena": (36.5950, -4.5450, 6.0),
+    "Benalmádena Costa": (36.5936, -4.5215, 4.5),
+    "Vélez-Málaga": (36.7822, -4.1021, 7.0),
+    "Torre del Mar": (36.7417, -4.0956, 5.0),
+    "Caleta de Vélez": (36.7492, -4.0692, 4.0),
+    "Almayate": (36.7367, -4.1292, 4.0),
+    "Benajarafe": (36.7167, -4.1983, 4.0),
+    "Estepona": (36.4276, -5.1459, 10.0),
+    "Nerja": (36.7460, -3.8758, 6.0),
+    "Torrox": (36.7575, -3.9522, 6.0),
+    "Rincón de la Victoria": (36.7169, -4.2797, 6.0),
+    "La Cala del Moral": (36.7145, -4.3119, 4.0),
+    "Torre de Benagalbón": (36.7131, -4.2531, 4.0),
+    "Coín": (36.6594, -4.7567, 7.0),
+    "Marbella": (36.5101, -4.8824, 15.0),
+    "San Pedro Alcántara": (36.4878, -4.9917, 6.0),
+    "Benahavís": (36.5219, -5.0453, 8.0),
+    "Cártama": (36.7114, -4.6306, 8.0),
+    "Antequera": (37.0194, -4.5612, 10.0),
+    "Mijas": (36.5700, -4.6360, 10.0),
+    "Mijas Costa": (36.5250, -4.6550, 10.0),
+    "Las Lagunas": (36.5415, -4.6330, 5.0),
+    "Fuengirola": (36.5396, -4.6247, 6.0),
+    "Torremolinos": (36.6219, -4.4998, 6.0),
+    "Álora": (36.8231, -4.7019, 7.0),
+    "Pizarra": (36.7656, -4.7086, 6.0),
+    "Archidona": (37.0956, -4.3889, 7.0),
+    "Manilva": (36.3764, -5.2500, 7.0),
+    "Alameda": (37.2094, -4.6589, 5.0),
+    "Campillos": (37.0472, -4.8628, 6.0),
+    "Mollina": (37.1233, -4.6561, 5.0),
+    "Cuevas de San Marcos": (37.2656, -4.4150, 5.0),
+    "Cuevas del Becerro": (36.8764, -5.0461, 5.0),
+    "Colmenar": (36.9056, -4.3372, 5.0),
+    "Humilladero": (37.1144, -4.7022, 5.0),
+    "Casarabonela": (36.7847, -4.8439, 5.0),
+    "Casabermeja": (36.8944, -4.4289, 5.0),
+    "Riogordo": (36.9153, -4.2944, 5.0),
+    "Tolox": (36.6872, -4.9044, 5.0),
+    "El Burgo": (36.7892, -4.9483, 5.0),
+    "Ardales": (36.8772, -4.8442, 5.0),
+    "Fuente de Piedra": (37.1369, -4.7303, 5.0),
+    "Comares": (36.8492, -4.2469, 5.0),
+    "Alozaina": (36.7294, -4.8572, 5.0),
+    "Júzcar": (36.6258, -5.1703, 5.0),
+    "Villanueva de Algaidas": (37.1856, -4.4486, 5.0),
+    "Jimera de Líbar": (36.6503, -5.2747, 5.0),
+    "Yunquera": (36.7333, -4.9206, 5.0),
+    "Montecorto": (36.8153, -5.2975, 5.0),
+    "Pujerra": (36.6131, -5.1503, 5.0),
+    "Faraján": (36.6156, -5.1886, 5.0),
+    "Benadalid": (36.6056, -5.2692, 5.0),
+    "Carratraca": (36.8517, -4.8192, 5.0),
+    "Guaro": (36.6594, -4.8358, 5.0),
+    "Almáchar": (36.8094, -4.2156, 5.0),
+}
+
 
 
 def build_session() -> cffi_requests.Session:
