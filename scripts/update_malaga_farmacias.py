@@ -76,6 +76,79 @@ MUNICIPALITY_CANONICAL: Dict[str, str] = {
     "CASABERMEJA": "Casabermeja",
     "CUEVAS DE SAN MARCOS": "Cuevas de San Marcos",
     "MANILVA": "Manilva",
+    "LA CALA DEL MORAL": "La Cala del Moral",
+    "LA CALA DE MORAL": "La Cala del Moral",
+    "FUENTE DE PIEDRA": "Fuente de Piedra",
+    "COLMENAR": "Colmenar",
+    "HUMILLADERO": "Humilladero",
+    "CASARABONELA": "Casarabonela",
+    "RIOGORDO": "Riogordo",
+    "TOLOX": "Tolox",
+    "MOLLINA": "Mollina",
+}
+
+MUNICIPALITY_CENTERS: Dict[str, Tuple[float, float, float]] = {
+    "Málaga": (36.7213, -4.4214, 14.0),
+    "Campanillas": (36.7336, -4.5508, 6.0),
+    "Alhaurín de la Torre": (36.6625, -4.5608, 8.0),
+    "Alhaurín el Grande": (36.6431, -4.6872, 7.0),
+    "Ronda": (36.7423, -5.1671, 8.0),
+    "Arroyo de la Miel": (36.5975, -4.5356, 4.5),
+    "Benalmádena": (36.5950, -4.5450, 6.0),
+    "Benalmádena Costa": (36.5936, -4.5215, 4.5),
+    "Vélez-Málaga": (36.7822, -4.1021, 7.0),
+    "Torre del Mar": (36.7417, -4.0956, 5.0),
+    "Caleta de Vélez": (36.7492, -4.0692, 4.0),
+    "Almayate": (36.7367, -4.1292, 4.0),
+    "Benajarafe": (36.7167, -4.1983, 4.0),
+    "Estepona": (36.4276, -5.1459, 10.0),
+    "Nerja": (36.7460, -3.8758, 6.0),
+    "Torrox": (36.7575, -3.9522, 6.0),
+    "Rincón de la Victoria": (36.7169, -4.2797, 6.0),
+    "La Cala del Moral": (36.7145, -4.3119, 4.0),
+    "Torre de Benagalbón": (36.7131, -4.2531, 4.0),
+    "Coín": (36.6594, -4.7567, 7.0),
+    "Marbella": (36.5101, -4.8824, 15.0),
+    "San Pedro Alcántara": (36.4878, -4.9917, 6.0),
+    "Benahavís": (36.5219, -5.0453, 8.0),
+    "Cártama": (36.7114, -4.6306, 8.0),
+    "Antequera": (37.0194, -4.5612, 10.0),
+    "Mijas": (36.5700, -4.6360, 10.0),
+    "Mijas Costa": (36.5250, -4.6550, 10.0),
+    "Las Lagunas": (36.5415, -4.6330, 5.0),
+    "Fuengirola": (36.5396, -4.6247, 6.0),
+    "Torremolinos": (36.6219, -4.4998, 6.0),
+    "Álora": (36.8231, -4.7019, 7.0),
+    "Pizarra": (36.7656, -4.7086, 6.0),
+    "Archidona": (37.0956, -4.3889, 7.0),
+    "Manilva": (36.3764, -5.2500, 7.0),
+    "Alameda": (37.2094, -4.6589, 5.0),
+    "Campillos": (37.0472, -4.8628, 6.0),
+    "Mollina": (37.1233, -4.6561, 5.0),
+    "Cuevas de San Marcos": (37.2656, -4.4150, 5.0),
+    "Cuevas del Becerro": (36.8764, -5.0461, 5.0),
+    "Colmenar": (36.9056, -4.3372, 5.0),
+    "Humilladero": (37.1144, -4.7022, 5.0),
+    "Casarabonela": (36.7847, -4.8439, 5.0),
+    "Casabermeja": (36.8944, -4.4289, 5.0),
+    "Riogordo": (36.9153, -4.2944, 5.0),
+    "Tolox": (36.6872, -4.9044, 5.0),
+    "El Burgo": (36.7892, -4.9483, 5.0),
+    "Ardales": (36.8772, -4.8442, 5.0),
+    "Fuente de Piedra": (37.1369, -4.7303, 5.0),
+    "Comares": (36.8492, -4.2469, 5.0),
+    "Alozaina": (36.7294, -4.8572, 5.0),
+    "Júzcar": (36.6258, -5.1703, 5.0),
+    "Villanueva de Algaidas": (37.1856, -4.4486, 5.0),
+    "Jimera de Líbar": (36.6503, -5.2747, 5.0),
+    "Yunquera": (36.7333, -4.9206, 5.0),
+    "Montecorto": (36.8153, -5.2975, 5.0),
+    "Pujerra": (36.6131, -5.1503, 5.0),
+    "Faraján": (36.6156, -5.1886, 5.0),
+    "Benadalid": (36.6056, -5.2692, 5.0),
+    "Carratraca": (36.8517, -4.8192, 5.0),
+    "Guaro": (36.6594, -4.8358, 5.0),
+    "Almáchar": (36.8094, -4.2156, 5.0),
 }
 
 
@@ -198,6 +271,117 @@ def normalize_street_key(address: str) -> str:
     return "".join(words)[:20] + first_num
 
 
+def clean_direccion_storage(direccion: str) -> str:
+    s = " ".join((direccion or "").split()).strip()
+    if s.count("(") > s.count(")"):
+        s = f"{s})"
+    s = re.sub(r"\s*-\s*(?:Benalmadena|Cartama)\s*$", "", s, flags=re.IGNORECASE)
+    return s.strip()
+
+
+def normalize_street_key_for_matching(address: str) -> str:
+    s = (address or "").upper()
+    s = re.sub(r"\bN[º°]\.?\s*", " ", s)
+    s = re.sub(r"\bP[º°]\.?\s*", " ", s)
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(ch for ch in s if not unicodedata.combining(ch))
+    s = re.sub(r"(29\d{3})\s*[A-Z\s\-\(\)]*$", " ", s)
+    s = re.sub(r"\([^)]*\)", " ", s)
+    s = re.sub(r"\([^)]*$", " ", s)
+    if " - " in s:
+        s = s.split(" - ")[0]
+    s = re.sub(r"\bS\s*/\s*N\b", " ", s)
+    s = re.sub(r"(?:^|\s)C/\.?(?=\s|$)", " ", s)
+    s = re.sub(
+        r"\b(?:LOCAL|LCAL|LOC|LC|BAJO|BLOQUE|BLQ|BQ|FASE|PORTAL|PISO)\b[,\.\s]*[A-Z0-9\-\.]*$",
+        " ",
+        s,
+    )
+    s = re.sub(r"\bESQ\.?\b.*$", " ", s)
+    s = re.sub(
+        r"\b(CALLE|CL|AVENIDA|AVDA|AV|PLAZA|PZA|PL|PASEO|PSO|CARRETERA|CTRA|CRTA|"
+        r"CARRIL|CAMINO|CMNO|BLVR|BULEVAR|PASAJE|PSJE|URBANIZACION|URB|BARRIADA|BDA|"
+        r"EDIFICIO|EDIF|EDF|ED|RESIDENCIAL|RESID|RES|CONJUNTO|CONJ|COLONIA|STA|SANTA|SAN|"
+        r"LOCAL|LCAL|LOC|LC|L|NUMERO|NUM|N|"
+        r"DE|DEL|LA|LAS|EL|LOS|Y|A|AL|POR)\b",
+        " ",
+        s,
+    )
+    tokens = re.findall(r"[A-Z0-9]+", s)
+    if not tokens:
+        return ""
+    words = [t for t in tokens if t.isalpha()]
+    nums = [t for t in tokens if t.isdigit()]
+    first_num = nums[0] if nums else ""
+    return "".join(words)[:20] + first_num
+
+
+def address_match_signature(address: str) -> Tuple[List[str], List[str]]:
+    s = (address or "").upper()
+    s = re.sub(r"\bN[º°]\.?\s*", " ", s)
+    s = re.sub(r"\bP[º°]\.?\s*", " ", s)
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(ch for ch in s if not unicodedata.combining(ch))
+    s = re.sub(r"\s*-\s*(?:BENALMADENA|CARTAMA)\s*$", " ", s)
+    s = re.sub(r"\bS\s*/\s*N\b", " ", s)
+    s = re.sub(r"[^A-Z0-9\s]", " ", s)
+    stop = {
+        "CALLE", "C", "CL", "AVENIDA", "AVDA", "AV", "PLAZA", "PZA", "PL", "PASEO", "PSO",
+        "CARRETERA", "CTRA", "CRTA", "CARRIL", "CAMINO", "CMNO", "BULEVAR", "BLVR", "PASAJE", "PSJE",
+        "URBANIZACION", "URB", "BARRIADA", "BDA", "EDIFICIO", "EDIF", "EDF", "ED", "RESIDENCIAL",
+        "RESID", "RES", "CONJUNTO", "CONJ", "COLONIA", "LOCAL", "LCAL", "LOC", "LC", "L", "BAJO",
+        "BLOQUE", "BLQ", "BQ", "PORTAL", "FASE", "PISO", "NUMERO", "NUM", "N", "DE", "DEL", "LA",
+        "LAS", "EL", "LOS", "Y", "A", "AL", "EN", "POR", "ESQ", "ESQUINA", "FRENTE", "JUNTO", "CERCA",
+        "STA", "SANTA", "SAN", "I", "II", "III",
+    }
+    toks = [t for t in s.split() if t not in stop]
+    words = [t for t in toks if t.isalpha() and len(t) >= 3]
+    nums = [t for t in toks if t.isdigit()]
+    return words, nums
+
+
+def is_same_pharmacy_address(addr1: str, addr2: str) -> bool:
+    k1 = normalize_street_key_for_matching(addr1)
+    k2 = normalize_street_key_for_matching(addr2)
+    if k1 and k1 == k2:
+        return True
+    w1, n1 = address_match_signature(addr1)
+    w2, n2 = address_match_signature(addr2)
+    if not w1 or not w2:
+        return False
+
+    both_have_nums = bool(n1 and n2)
+    if both_have_nums and n1[0] != n2[0]:
+        return False
+
+    shorter, longer = (w1, w2) if len(w1) <= len(w2) else (w2, w1)
+    matched = 0
+    for a in shorter:
+        for b in longer:
+            if a == b or (
+                len(a) >= 4
+                and len(b) >= 4
+                and SequenceMatcher(None, a, b).ratio() >= 0.80
+            ):
+                matched += 1
+                break
+
+    coverage = matched / len(shorter)
+    full_sim = SequenceMatcher(None, " ".join(w1), " ".join(w2)).ratio()
+
+    if both_have_nums:
+        if len(shorter) >= 2 and coverage >= 0.85:
+            return True
+        if len(shorter) == 1 and matched == 1 and len(shorter[0]) >= 5:
+            return True
+        if full_sim >= 0.82:
+            return True
+    else:
+        if matched >= 2 and coverage >= 0.85:
+            return True
+    return False
+
+
 def scrape_icofma_spd_pdf(now_iso: str) -> List[Dict[str, str]]:
     pdf_url = (
         "https://www.icofma.es/wp-content/uploads/2023/06/"
@@ -244,11 +428,15 @@ def scrape_icofma_spd_pdf(now_iso: str) -> List[Dict[str, str]]:
         localidad, sector = normalize_locality_and_sector(ubicacion_raw)
         middle_clean = " ".join(middle_raw.split()).strip()
 
-        street_match = street_split_pattern.search(middle_clean)
-        if street_match and street_match.start() > 2:
+        street_match = next(
+            (m for m in street_split_pattern.finditer(middle_clean) if m.start(1) > 2),
+            None,
+        )
+        if street_match:
             split_idx = street_match.start(1)
             titular = middle_clean[:split_idx].strip(" -.,")
             direccion = middle_clean[split_idx:].strip()
+
         else:
             titular = middle_clean
             direccion = middle_clean
@@ -329,21 +517,27 @@ def fetch_datos_card(
 
 
 def collect_official_malaga_pharmacies(
+    existing_db_rows: List[Dict[str, Any]],
     rotation_days: int = 30,
     step_days: int = 1,
-) -> List[Dict[str, str]]:
+) -> List[Dict[str, Any]]:
     madrid_now = datetime.now(ZoneInfo("Europe/Madrid"))
     now_iso = madrid_now.isoformat()
 
-    records = scrape_icofma_spd_pdf(now_iso)
+    records: List[Dict[str, Any]] = scrape_icofma_spd_pdf(now_iso)
     print(f"Loaded {len(records)} official Málaga pharmacies from ICOFMA SPD PDF.")
 
-    by_full_key: Dict[str, Dict[str, str]] = {}
+    records_by_pk: Dict[str, Dict[str, Any]] = {}
+    records_by_loc: Dict[str, List[Dict[str, Any]]] = {}
     for rec in records:
-        s_key = normalize_street_key(rec["direccion"])
-        m_slug = slugify_municipality(rec["localidad"])
-        if s_key:
-            by_full_key[f"{m_slug}::{s_key}"] = rec
+        records_by_pk[rec["pharmacy_key"]] = rec
+        records_by_loc.setdefault(rec["localidad"], []).append(rec)
+
+    db_by_loc: Dict[str, List[Dict[str, Any]]] = {}
+    for row in existing_db_rows:
+        loc = str(row.get("localidad") or "")
+        if loc:
+            db_by_loc.setdefault(loc, []).append(row)
 
     index_url = "https://farmaciasguardia.farmaceuticos.com/web_guardias/publico/Provincia_pNew.asp?id=29"
     guardias_url = "https://farmaciasguardia.farmaceuticos.com/web_guardias/Guardias.asp"
@@ -372,6 +566,7 @@ def collect_official_malaga_pharmacies(
 
     duty_tracker: Dict[str, Dict[str, object]] = {}
     datos_cache: Dict[str, Dict[str, str]] = {}
+    logged_datos_sample = False
     ignore_prefixes = (
         "SON LAS ",
         "RECUERDE ",
@@ -408,11 +603,20 @@ def collect_official_malaga_pharmacies(
                 id_m = re.search(
                     r"datos\.asp\?id=(\d+)", attr_blob, flags=re.IGNORECASE
                 )
-                if id_m and tag.parent:
-                    parent_text = " ".join(
-                        tag.parent.get_text(" ", strip=True).split()
-                    )
-                    row_datos_map[parent_text] = id_m.group(1)
+                if id_m:
+                    container = tag.find_parent("tr") or tag.parent
+                    if container:
+                        row_text = " ".join(
+                            container.get_text(" ", strip=True).split()
+                        )
+                        row_datos_map[row_text] = id_m.group(1)
+
+            if not row_datos_map and not logged_datos_sample:
+                for tr in soup.find_all("tr"):
+                    if "datos farmacia" in tr.get_text(" ", strip=True).lower():
+                        print(f"[DIAGNOSTIC Guardias.asp TR]: {str(tr)[:600]}")
+                        logged_datos_sample = True
+                        break
 
             text_lines = [
                 " ".join(line.split())
@@ -449,7 +653,7 @@ def collect_official_malaga_pharmacies(
                     r"(?i)^.*?Datos\s+farmacia\s*", "", line
                 ).strip()
                 address_part, loc_part = clean_entry.rsplit(" - ", 1)
-                address_clean = address_part.strip()
+                address_clean = clean_direccion_storage(address_part)
                 raw_loc = loc_part.strip() or zone_label
 
                 if not address_clean or not any(
@@ -473,34 +677,21 @@ def collect_official_malaga_pharmacies(
                         continue
 
                 localidad, sector = normalize_locality_and_sector(raw_loc)
-                street_key = normalize_street_key(address_clean)
-                mun_slug = slugify_municipality(localidad)
-                full_key = (
-                    f"{mun_slug}::{street_key}"
-                    if street_key
-                    else re.sub(
-                        r"[^A-Z0-9]", "", f"{localidad}{address_clean}".upper()
-                    )
+
+                matched_rec = next(
+                    (
+                        r
+                        for r in records_by_loc.get(localidad, [])
+                        if is_same_pharmacy_address(str(r["direccion"]), address_clean)
+                    ),
+                    None,
                 )
 
-                if full_key not in duty_tracker:
-                    duty_tracker[full_key] = {
-                        "dates_24h": set(),
-                        "dates_ext": set(),
-                        "hours_24h": "",
-                        "hours_ext": "",
-                    }
-                tracker = duty_tracker[full_key]
-                if "TODO EL D" in current_tier.upper():
-                    tracker["dates_24h"].add(date_str)  # type: ignore[union-attr]
-                    if current_hours:
-                        tracker["hours_24h"] = current_hours
+                if matched_rec is not None:
+                    pk = str(matched_rec["pharmacy_key"])
+                    if sector and not matched_rec.get("sector"):
+                        matched_rec["sector"] = sector
                 else:
-                    tracker["dates_ext"].add(date_str)  # type: ignore[union-attr]
-                    if current_hours:
-                        tracker["hours_ext"] = current_hours
-
-                if full_key not in by_full_key:
                     datos_info = {
                         "titular": "",
                         "direccion": "",
@@ -519,24 +710,94 @@ def collect_official_malaga_pharmacies(
                         canon_loc, _ = normalize_locality_and_sector(
                             datos_info["localidad"]
                         )
-                        localidad = canon_loc or localidad
+                        if canon_loc and canon_loc != localidad:
+                            localidad = canon_loc
+                            matched_rec = next(
+                                (
+                                    r
+                                    for r in records_by_loc.get(localidad, [])
+                                    if is_same_pharmacy_address(
+                                        str(r["direccion"]), address_clean
+                                    )
+                                ),
+                                None,
+                            )
 
-                    clean_slug = re.sub(r"[^A-Z0-9\-]", "", full_key.upper())
-                    new_rec = {
-                        "pharmacy_key": f"MALAGA-OFICIAL-{clean_slug}",
-                        "titular": datos_info["titular"],
-                        "direccion": datos_info["direccion"] or address_clean,
-                        "codigo_postal": datos_info["codigo_postal"],
-                        "localidad": localidad,
-                        "sector": sector,
-                        "telefono": datos_info["telefono"],
-                        "horario_habitual": "Horario habitual",
-                        "service_status": "STANDARD",
-                        "source_url": str(resp.url),
-                        "updated_at": now_iso,
+                    if matched_rec is not None:
+                        pk = str(matched_rec["pharmacy_key"])
+                        if sector and not matched_rec.get("sector"):
+                            matched_rec["sector"] = sector
+                    else:
+                        final_dir = clean_direccion_storage(
+                            datos_info["direccion"] or address_clean
+                        )
+                        db_match = next(
+                            (
+                                r
+                                for r in db_by_loc.get(localidad, [])
+                                if is_same_pharmacy_address(
+                                    str(r.get("direccion") or ""), final_dir
+                                )
+                            ),
+                            None,
+                        )
+                        if db_match is not None:
+                            pk = str(db_match["pharmacy_key"])
+                        else:
+                            street_key = normalize_street_key(final_dir)
+                            mun_slug = slugify_municipality(localidad)
+                            full_key = (
+                                f"{mun_slug}::{street_key}"
+                                if street_key
+                                else re.sub(
+                                    r"[^A-Z0-9]", "", f"{localidad}{final_dir}".upper()
+                                )
+                            )
+                            clean_slug = re.sub(r"[^A-Z0-9\-]", "", full_key.upper())
+                            pk = f"MALAGA-OFICIAL-{clean_slug}"
+
+                        if pk in records_by_pk:
+                            existing_rec = records_by_pk[pk]
+                            if sector and not existing_rec.get("sector"):
+                                existing_rec["sector"] = sector
+                        else:
+                            new_rec = {
+                                "pharmacy_key": pk,
+                                "titular": datos_info["titular"]
+                                or (str(db_match.get("titular") or "") if db_match else ""),
+                                "direccion": final_dir,
+                                "codigo_postal": datos_info["codigo_postal"]
+                                or (str(db_match.get("codigo_postal") or "") if db_match else ""),
+                                "localidad": localidad,
+                                "sector": sector
+                                or (str(db_match.get("sector") or "") if db_match else ""),
+                                "telefono": datos_info["telefono"]
+                                or (str(db_match.get("telefono") or "") if db_match else ""),
+                                "horario_habitual": "Horario habitual",
+                                "service_status": "STANDARD",
+                                "source_url": str(resp.url),
+                                "updated_at": now_iso,
+                            }
+                            records.append(new_rec)
+                            records_by_pk[pk] = new_rec
+                            records_by_loc.setdefault(localidad, []).append(new_rec)
+
+                if pk not in duty_tracker:
+                    duty_tracker[pk] = {
+                        "dates_24h": set(),
+                        "dates_ext": set(),
+                        "hours_24h": "",
+                        "hours_ext": "",
                     }
-                    records.append(new_rec)
-                    by_full_key[full_key] = new_rec
+                tracker = duty_tracker[pk]
+                if "TODO EL D" in current_tier.upper():
+                    tracker["dates_24h"].add(date_str)  # type: ignore[union-attr]
+                    if current_hours:
+                        tracker["hours_24h"] = current_hours
+                else:
+                    tracker["dates_ext"].add(date_str)  # type: ignore[union-attr]
+                    if current_hours:
+                        tracker["hours_ext"] = current_hours
 
             time.sleep(0.25)
 
@@ -545,8 +806,8 @@ def collect_official_malaga_pharmacies(
             f"+{len(records) - before_count} new (total: {len(records)})"
         )
 
-    for full_key, t_info in duty_tracker.items():
-        rec = by_full_key.get(full_key)
+    for pk, t_info in duty_tracker.items():
+        rec = records_by_pk.get(pk)
         if rec is None:
             continue
         n_24h = len(t_info["dates_24h"])  # type: ignore[arg-type]
@@ -567,6 +828,7 @@ def collect_official_malaga_pharmacies(
     return records
 
 
+
 def build_supabase_headers() -> Dict[str, str]:
     headers = {
         "apikey": SUPABASE_SERVICE_ROLE_KEY,
@@ -578,29 +840,46 @@ def build_supabase_headers() -> Dict[str, str]:
     return headers
 
 
-def fetch_existing_coords() -> Dict[str, Tuple[float, float]]:
+def fetch_existing_db_rows() -> List[Dict[str, Any]]:
     sb_session = cffi_requests.Session()
     headers = build_supabase_headers()
-    headers["Range"] = "0-999"
-    resp = sb_session.get(
-        f"{SUPABASE_URL}/rest/v1/farmacias_malaga",
-        params={
-            "select": "pharmacy_key,lat,lng",
-            "lat": "not.is.null",
-            "lng": "not.is.null",
-        },
-        headers=headers,
-        timeout=30,
-    )
-    resp.raise_for_status()
-    coords: Dict[str, Tuple[float, float]] = {}
-    for row in resp.json():
-        if row.get("lat") is not None and row.get("lng") is not None:
-            coords[row["pharmacy_key"]] = (float(row["lat"]), float(row["lng"]))
-    return coords
+    all_rows: List[Dict[str, Any]] = []
+    page_size = 1000
+    offset = 0
+
+    while True:
+        page_headers = dict(headers)
+        page_headers["Range"] = f"{offset}-{offset + page_size - 1}"
+        resp = sb_session.get(
+            f"{SUPABASE_URL}/rest/v1/farmacias_malaga",
+            params={
+                "select": "pharmacy_key,titular,direccion,codigo_postal,localidad,sector,telefono,lat,lng"
+            },
+            headers=page_headers,
+            timeout=30,
+        )
+        resp.raise_for_status()
+        batch = resp.json()
+        if not batch:
+            break
+        all_rows.extend(batch)
+        if len(batch) < page_size:
+            break
+        offset += page_size
+
+    return all_rows
+
 
 MALAGA_LAT_MIN, MALAGA_LAT_MAX = 36.2, 37.4
 MALAGA_LNG_MIN, MALAGA_LNG_MAX = -5.7, -3.7
+
+
+def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    p1, p2 = radians(lat1), radians(lat2)
+    dp = radians(lat2 - lat1)
+    dl = radians(lng2 - lng1)
+    a = sin(dp / 2) ** 2 + cos(p1) * cos(p2) * sin(dl / 2) ** 2
+    return 2 * 6371.0 * atan2(sqrt(a), sqrt(1 - a))
 
 
 def in_malaga_bounds(lat: float, lng: float) -> bool:
@@ -610,19 +889,51 @@ def in_malaga_bounds(lat: float, lng: float) -> bool:
     )
 
 
+def in_municipality_bounds(lat: float, lng: float, localidad: str) -> bool:
+    if not in_malaga_bounds(lat, lng):
+        return False
+    center = MUNICIPALITY_CENTERS.get(localidad.strip())
+    if center is None:
+        return True
+    clat, clng, max_km = center
+    return haversine_km(lat, lng, clat, clng) <= max_km
+
+
 def clean_address_for_geocoding(direccion: str) -> str:
-    s = re.sub(r"\([^)]*\)", " ", direccion or "")
-    s = re.sub(r"\bC/\.?\s*", "Calle ", s, flags=re.IGNORECASE)
-    s = re.sub(r"\bAVDA\.?\s*", "Avenida ", s, flags=re.IGNORECASE)
-    s = re.sub(r"\bAV\.?\s*", "Avenida ", s, flags=re.IGNORECASE)
-    s = re.sub(r"\bPZA\.?\s*", "Plaza ", s, flags=re.IGNORECASE)
-    s = re.sub(r"\bN[º°\.]\s*", " ", s, flags=re.IGNORECASE)
+    s = direccion or ""
+    s = re.sub(r"\([^)]*\)", " ", s)
+    s = re.sub(r"\([^)]*$", " ", s)
     s = re.sub(
-        r"\b(LOCAL|LCAL|BAJO|EDIF\.?|EDIFICIO|BLQ\.?|BLOQUE)\b.*$",
-        "",
+        r"\s*-\s*(?:SECTOR|Benalmadena|Cartama|ESQUINA|JUNTO|RESID).*$",
+        " ",
         s,
         flags=re.IGNORECASE,
     )
+    s = re.sub(r"(?:^|\s)C/\.?\s*", " Calle ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\b(?:AVDA\.?|AV\.)\s*|\bAV\s+", "Avenida ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\bPZA\.?\s*", "Plaza ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\bPJE\.?\s*", "Pasaje ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\b(?:CRTA\.?|CTRA\.?)\s*", "Carretera ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\bN[ÚU]M\.?\s*", " ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\bN[º°]\.?\s*", " ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\bN\s+(?=\d)", " ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\bS\s*/\s*N\b", " ", s, flags=re.IGNORECASE)
+    s = re.sub(
+        r"\b(?:LOCAL|LCAL|LOC|LC|BAJO|BLOQUE|BLQ|BQ|FASE|PORTAL|PISO|BDA\.?|BARRIADA|"
+        r"RESID\.?|RES\.?|URB\.?|CONJ\.?|ESQ\.?|ESQUINA|FRENTE|JUNTO|DETRAS)\b.*$",
+        " ",
+        s,
+        flags=re.IGNORECASE,
+    )
+    m_ed = re.search(r"\b(?:EDIF\.?|EDF\.?|ED\.?|EDIFICIO)\b", s, flags=re.IGNORECASE)
+    if m_ed and m_ed.start() > 4:
+        before = s[: m_ed.start()]
+        after = s[m_ed.end() :]
+        if not re.search(r"\d", before):
+            m_num = re.search(r"\b(\d+)\b", after)
+            s = before + (f" {m_num.group(1)}" if m_num else "")
+        else:
+            s = before
     return " ".join(s.split()).strip(" ,.-")
 
 
@@ -637,7 +948,7 @@ def geocode_cartociudad(
         return None, None
 
     query = f"{dir_clean}, {localidad.strip()}" if localidad.strip() else dir_clean
-    params: Dict[str, str] = {"q": query, "limit": "3"}
+    params: Dict[str, str] = {"q": query, "limit": "5"}
     cp = codigo_postal.strip()
     if re.fullmatch(r"29\d{3}", cp):
         params["cod_postal_filter"] = cp
@@ -655,6 +966,9 @@ def geocode_cartociudad(
         if not isinstance(candidates, list) or not candidates:
             return None, None
 
+        # Priorizar candidatos de tipo portal frente a centroides de calle
+        candidates.sort(key=lambda c: 0 if isinstance(c, dict) and c.get("type") == "portal" else 1)
+
         for cand in candidates:
             if not isinstance(cand, dict):
                 continue
@@ -662,7 +976,7 @@ def geocode_cartociudad(
             lng = cand.get("lng")
             if lat is not None and lng is not None:
                 lat_f, lng_f = float(lat), float(lng)
-                if in_malaga_bounds(lat_f, lng_f):
+                if in_municipality_bounds(lat_f, lng_f, localidad):
                     return lat_f, lng_f
 
             cand_id = cand.get("id")
@@ -683,7 +997,7 @@ def geocode_cartociudad(
                     flat, flng = fdata.get("lat"), fdata.get("lng")
                     if flat is not None and flng is not None:
                         lat_f, lng_f = float(flat), float(flng)
-                        if in_malaga_bounds(lat_f, lng_f):
+                        if in_municipality_bounds(lat_f, lng_f, localidad):
                             return lat_f, lng_f
     except Exception:
         return None, None
@@ -705,7 +1019,7 @@ def geocode_photon(
             "https://photon.komoot.io/api",
             params={
                 "q": query,
-                "limit": "3",
+                "limit": "5",
                 "bbox": f"{MALAGA_LNG_MIN},{MALAGA_LAT_MIN},{MALAGA_LNG_MAX},{MALAGA_LAT_MAX}",
             },
             headers={"User-Agent": "FarmaCerca24h-Updater/1.0"},
@@ -718,15 +1032,25 @@ def geocode_photon(
             coords = feat.get("geometry", {}).get("coordinates")
             if isinstance(coords, list) and len(coords) >= 2:
                 lng_f, lat_f = float(coords[0]), float(coords[1])
-                if in_malaga_bounds(lat_f, lng_f):
+                if in_municipality_bounds(lat_f, lng_f, localidad):
                     return lat_f, lng_f
     except Exception:
         return None, None
     return None, None
 
 
-def enrich_with_coordinates(rows: List[Dict[str, Any]]) -> None:
-    existing = fetch_existing_coords()
+def enrich_with_coordinates(
+    rows: List[Dict[str, Any]],
+    existing_db_rows: List[Dict[str, Any]],
+) -> None:
+    existing_coords: Dict[str, Tuple[float, float]] = {}
+    for row in existing_db_rows:
+        if row.get("lat") is not None and row.get("lng") is not None:
+            existing_coords[str(row["pharmacy_key"])] = (
+                float(row["lat"]),
+                float(row["lng"]),
+            )
+
     geo_session = cffi_requests.Session()
     from_cartociudad = 0
     from_photon = 0
@@ -734,8 +1058,8 @@ def enrich_with_coordinates(rows: List[Dict[str, Any]]) -> None:
 
     for row in rows:
         key = str(row["pharmacy_key"])
-        if key in existing:
-            row["lat"], row["lng"] = existing[key]
+        if key in existing_coords:
+            row["lat"], row["lng"] = existing_coords[key]
             continue
 
         direccion = str(row.get("direccion", ""))
@@ -758,12 +1082,11 @@ def enrich_with_coordinates(rows: List[Dict[str, Any]]) -> None:
         time.sleep(0.25)
 
     print(
-        f"Coordinates ready: {len(existing)} cached, "
+        f"Coordinates ready: {len(existing_coords)} cached, "
         f"{from_cartociudad} via CartoCiudad, "
         f"{from_photon} via Photon OSM, "
         f"{missed} unresolved."
     )
-
 
 
 def upsert_to_supabase(rows: List[Dict[str, Any]]) -> None:
@@ -786,14 +1109,14 @@ def upsert_to_supabase(rows: List[Dict[str, Any]]) -> None:
 
 
 def main() -> None:
+    existing_db_rows = fetch_existing_db_rows()
+    print(f"Loaded {len(existing_db_rows)} existing rows from Supabase.")
     rows: List[Dict[str, Any]] = collect_official_malaga_pharmacies(
-        rotation_days=30, step_days=1
+        existing_db_rows=existing_db_rows,
+        rotation_days=30,
+        step_days=1,
     )
-    enrich_with_coordinates(rows)
+    enrich_with_coordinates(rows, existing_db_rows)
     print(f"Upserting {len(rows)} official Málaga pharmacies to Supabase...")
     upsert_to_supabase(rows)
     print("Weekly Málaga pharmacy directory sync complete.")
-
-
-if __name__ == "__main__":
-    main()
