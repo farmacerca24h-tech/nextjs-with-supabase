@@ -353,8 +353,6 @@ export default function Page() {
     );
   };
 
-  const responderComoFarmacia = (f: string[], idx: number, respuesta: string) => {
-    registrarReciente(f);
     const responderComoFarmacia = (f: string[], idx: number, respuesta: string) => {
     registrarReciente(f);
     void guardarStockDiario(f, respuesta, productos);
